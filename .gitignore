@@ -1,0 +1,6 @@
+.next/
+node_modules/
+/.pnpm-store/
+out/
+*.tsbuildinfo
+.DS_Store
