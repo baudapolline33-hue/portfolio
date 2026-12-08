@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Atelier — Le geste juste",
+  title: "Atelier — Un geste juste",
   description: "Entrez dans un atelier de couture blanc, calme et vivant.",
 };
 
