@@ -103,25 +103,25 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     }
 
     // The walls stop just inside the springline so the cupola can overlap them without seams.
-    box(scene, [14, 0.12, 11], [0, -0.07, 0], mats.chalk, false);
-    box(scene, [14, 5.4, 0.18], [0, 2.65, -5.52], mats.white, false);
-    box(scene, [14, 5.4, 0.18], [0, 2.65, 5.52], mats.white, false);
-    box(scene, [0.18, 5.4, 11], [7, 2.65, 0], mats.white, false);
+    box(scene, [10, 0.12, 10], [0, -0.07, 0], mats.chalk, false);
+    box(scene, [10.16, 5.4, 0.18], [0, 2.65, -5.08], mats.white, false);
+    box(scene, [10.16, 5.4, 0.18], [0, 2.65, 5.08], mats.white, false);
+    box(scene, [0.18, 5.4, 10.16], [5.08, 2.65, 0], mats.white, false);
     // Build the left wall around a real window opening to let the daylight read inside.
-    box(scene, [0.18, 5.4, 2.65], [-7, 2.65, -4.175], mats.white, false);
-    box(scene, [0.18, 5.4, 4.25], [-7, 2.65, 3.375], mats.white, false);
-    box(scene, [0.18, 0.925, 4.1], [-7, 0.4125, -0.8], mats.white, false);
-    box(scene, [0.18, 1.225, 4.1], [-7, 4.7375, -0.8], mats.white, false);
-    box(scene, [14, 0.2, 0.08], [0, 0.12, -5.37], mats.shade, false);
-    box(scene, [14, 0.2, 0.08], [0, 0.12, 5.37], mats.shade, false);
-    box(scene, [0.08, 0.2, 11], [6.87, 0.12, 0], mats.shade, false);
-    box(scene, [0.08, 0.2, 11], [-6.87, 0.12, 0], mats.shade, false);
+    box(scene, [0.18, 5.4, 2.75], [-5.08, 2.65, -3.625], mats.white, false);
+    box(scene, [0.18, 5.4, 3.15], [-5.08, 2.65, 3.425], mats.white, false);
+    box(scene, [0.18, 0.925, 4.1], [-5.08, 0.4125, -0.2], mats.white, false);
+    box(scene, [0.18, 1.225, 4.1], [-5.08, 4.7375, -0.2], mats.white, false);
+    box(scene, [10.16, 0.2, 0.08], [0, 0.12, -4.93], mats.shade, false);
+    box(scene, [10.16, 0.2, 0.08], [0, 0.12, 4.93], mats.shade, false);
+    box(scene, [0.08, 0.2, 10.16], [4.93, 0.12, 0], mats.shade, false);
+    box(scene, [0.08, 0.2, 10.16], [-4.93, 0.12, 0], mats.shade, false);
 
     // A glazed elliptical cupola, with a quiet ironwork grid inspired by Parisian department-store domes.
     const domeBase = 5.32;
     const domeRise = 3.05;
-    const domeX = 7.08;
-    const domeZ = 5.62;
+    const domeX = 5.08;
+    const domeZ = 5.08;
     const domeGlass = new THREE.MeshStandardMaterial({
       color: 0xd7e3df,
       roughness: 0.2,
@@ -229,13 +229,66 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     scene.add(oculus);
 
     // Tall atelier window on the left wall.
-    box(scene, [0.1, 3.25, 4.1], [-6.84, 2.5, -0.8], mats.glass, false);
+    box(scene, [0.1, 3.25, 4.1], [-4.92, 2.5, -0.2], mats.glass, false);
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x171715, roughness: 0.42, metalness: 0.12 });
-    for (const z of [-2.9, 1.3]) box(scene, [0.22, 3.55, 0.1], [-6.68, 2.5, z], frameMat);
-    for (const y of [0.74, 4.26]) box(scene, [0.22, 0.1, 4.3], [-6.68, y, -0.8], frameMat);
-    box(scene, [0.2, 3.45, 0.08], [-6.66, 2.5, -0.8], frameMat, false);
-    box(scene, [0.2, 0.08, 4.1], [-6.66, 2.5, -0.8], frameMat, false);
-    box(scene, [0.16, 0.08, 4.65], [-6.62, 0.68, -0.8], frameMat);
+    for (const z of [-2.25, 1.85]) box(scene, [0.22, 3.55, 0.1], [-4.78, 2.5, z], frameMat);
+    for (const y of [0.74, 4.26]) box(scene, [0.22, 0.1, 4.3], [-4.78, y, -0.2], frameMat);
+    box(scene, [0.2, 3.45, 0.08], [-4.76, 2.5, -0.2], frameMat, false);
+    box(scene, [0.2, 0.08, 4.1], [-4.76, 2.5, -0.2], frameMat, false);
+    box(scene, [0.16, 0.08, 4.65], [-4.72, 0.68, -0.2], frameMat);
+
+    // Marylebone's elegant London terraces appear through the window, with a bright blue sky above.
+    const londonBrick = material(0xa56650, 0.9);
+    const londonStone = material(0xd0bea5, 0.88);
+    const londonSage = material(0x858d78, 0.9);
+    const londonWindow = new THREE.MeshStandardMaterial({ color: 0x263e50, roughness: 0.2, metalness: 0.08 });
+    const londonBuildings = [
+      { z: -3.2, width: 3.3, height: 6.7, material: londonBrick },
+      { z: -0.05, width: 3, height: 6.2, material: londonStone },
+      { z: 2.9, width: 3.3, height: 7, material: londonSage },
+    ];
+    for (const building of londonBuildings) {
+      const faceX = -8.15;
+      box(scene, [0.38, building.height, building.width], [faceX, building.height / 2 - 0.02, building.z], building.material, false);
+      for (const y of [1.55, 3.1, 4.65]) {
+        if (y + 0.42 > building.height) continue;
+        for (const offset of [-building.width * 0.26, building.width * 0.26]) {
+          box(scene, [0.045, 0.72, 0.48], [faceX + 0.22, y, building.z + offset], londonWindow, false);
+          box(scene, [0.07, 0.055, 0.56], [faceX + 0.2, y + 0.37, building.z + offset], londonStone, false);
+          box(scene, [0.07, 0.76, 0.045], [faceX + 0.2, y, building.z + offset - 0.26], londonStone, false);
+          box(scene, [0.07, 0.76, 0.045], [faceX + 0.2, y, building.z + offset + 0.26], londonStone, false);
+        }
+      }
+      box(scene, [0.05, 1.55, 0.72], [faceX + 0.23, 0.77, building.z], londonWindow, false);
+    }
+
+    // A six-by-five-metre, 30 m² corner room enclosed by glazed forged-iron screens.
+    const iron = new THREE.MeshStandardMaterial({ color: 0x242522, roughness: 0.34, metalness: 0.58 });
+    const partitionGlass = new THREE.MeshStandardMaterial({ color: 0xc3d6e0, roughness: 0.2, metalness: 0.04, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
+    const partitionHeight = 3.5;
+    const partitionTop = partitionHeight + 0.08;
+    const partitionY = partitionHeight / 2;
+    box(scene, [0.035, partitionHeight, 5], [-1, partitionY, -2.5], partitionGlass, false);
+    box(scene, [3, partitionHeight, 0.035], [0.5, partitionY, 0], partitionGlass, false);
+    box(scene, [1.8, partitionHeight, 0.035], [4.1, partitionY, 0], partitionGlass, false);
+    for (const z of [-5, -4.2, -3.4, -2.6, -1.8, -1, -0.2]) {
+      rod(scene, new THREE.Vector3(-1, 0.05, z), new THREE.Vector3(-1, partitionTop, z), 0.026, iron, 8);
+    }
+    for (const y of [0.08, 1.78, partitionTop]) {
+      rod(scene, new THREE.Vector3(-1, y, -5), new THREE.Vector3(-1, y, 0), 0.032, iron, 8);
+      rod(scene, new THREE.Vector3(-1, y, 0), new THREE.Vector3(2, y, 0), 0.032, iron, 8);
+      rod(scene, new THREE.Vector3(3.2, y, 0), new THREE.Vector3(5, y, 0), 0.032, iron, 8);
+    }
+    for (const x of [-1, -0.1, 0.8, 1.7, 2, 3.2, 4.1, 5]) {
+      rod(scene, new THREE.Vector3(x, 0.05, 0), new THREE.Vector3(x, partitionTop, 0), 0.026, iron, 8);
+    }
+    for (const x of [-1, 5]) rod(scene, new THREE.Vector3(x, 0.05, 0), new THREE.Vector3(x, partitionTop, 0), 0.04, iron, 8);
+    rod(scene, new THREE.Vector3(-1, 0.05, -5), new THREE.Vector3(-1, 0.05, 0), 0.045, iron, 8);
+    rod(scene, new THREE.Vector3(-1, partitionTop, -5), new THREE.Vector3(-1, partitionTop, 0), 0.045, iron, 8);
+    for (const [x1, x2] of [[-1, 2], [3.2, 5]]) {
+      rod(scene, new THREE.Vector3(x1, 0.05, 0), new THREE.Vector3(x2, 0.05, 0), 0.045, iron, 8);
+      rod(scene, new THREE.Vector3(x1, partitionTop, 0), new THREE.Vector3(x2, partitionTop, 0), 0.045, iron, 8);
+    }
 
     // Cutting table.
     const table = new THREE.Group();
@@ -321,7 +374,7 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
 
     // Built-in shelf with rolls, folded linens, a ceramic jar and paper patterns.
     const shelf = new THREE.Group();
-    shelf.position.set(5.96, 0, -1.02);
+    shelf.position.set(4.2, 0, -1.7);
     scene.add(shelf);
     box(shelf, [0.65, 2.72, 2.8], [0, 1.39, 0], mats.chalk);
     for (const y of [0.36, 1.22, 2.08]) box(shelf, [0.74, 0.08, 2.88], [-0.04, y, 0], mats.white);
@@ -361,8 +414,11 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       [0, 0.3, 1.77, 0.91],
       [-3.35, -0.6, 0.48, 0.48],
       [3.12, -3.72, 1.36, 0.22],
-      [5.96, -1.02, 0.54, 1.48],
+      [4.2, -1.7, 0.54, 1.48],
       [2.58, 0.68, 0.52, 0.52],
+      [-1, -2.5, 0.16, 2.56],
+      [0.5, 0, 1.54, 0.16],
+      [4.1, 0, 0.94, 0.16],
     ];
     const handledKeys = new Set(["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"]);
     let yaw = 0;
@@ -422,11 +478,11 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     const middayColor = new THREE.Color(0xfff8e9);
     const sunsetColor = new THREE.Color(0xf18459);
     const skyColor = new THREE.Color();
-    const skyBlue = new THREE.Color(0xc9d9e7);
+    const skyBlue = new THREE.Color(0x78baf4);
     const sunColor = new THREE.Color();
     const domeTint = new THREE.Color();
     const warmGlass = new THREE.Color(0xf0b591);
-    const coolGlass = new THREE.Color(0xc6d9d4);
+    const coolGlass = new THREE.Color(0xb7dcfb);
     const animate = () => {
       frame = requestAnimationFrame(animate);
       const elapsed = clock.getElapsedTime();
@@ -459,8 +515,8 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       const moving = forward !== 0 || sideways !== 0;
       if (moving) {
         const distance = 2.15 * delta / Math.max(Math.hypot(forward, sideways), 1);
-        const nextX = THREE.MathUtils.clamp(camera.position.x + (-Math.sin(yaw) * forward + Math.cos(yaw) * sideways) * distance, -6.25, 6.25);
-        const nextZ = THREE.MathUtils.clamp(camera.position.z + (-Math.cos(yaw) * forward - Math.sin(yaw) * sideways) * distance, -4.85, 4.85);
+        const nextX = THREE.MathUtils.clamp(camera.position.x + (-Math.sin(yaw) * forward + Math.cos(yaw) * sideways) * distance, -4.45, 4.45);
+        const nextZ = THREE.MathUtils.clamp(camera.position.z + (-Math.cos(yaw) * forward - Math.sin(yaw) * sideways) * distance, -4.45, 4.45);
         const collides = (x: number, z: number) => obstacles.some(([ox, oz, hx, hz]) => Math.abs(x - ox) < hx + 0.23 && Math.abs(z - oz) < hz + 0.23);
         if (!collides(nextX, camera.position.z)) camera.position.x = nextX;
         if (!collides(camera.position.x, nextZ)) camera.position.z = nextZ;
@@ -500,4 +556,3 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
 
   return <div ref={hostRef} className="scene-canvas" aria-label="Atelier de couture 3D, utilisez WASD pour vous déplacer et faites glisser la souris pour regarder autour de vous" />;
 }
-

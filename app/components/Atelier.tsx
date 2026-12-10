@@ -67,7 +67,7 @@ export default function Atelier() {
             transition={{ duration: 0.65, ease: [0.2, 0.7, 0.2, 1] }}
             aria-label="Présentation de l’atelier"
           >
-            <p className="eyebrow">LIEU DE CRÉATION · PARIS</p>
+            <p className="eyebrow">LIEU DE CRÉATION · MARYLEBONE</p>
             <h1>Un geste<br /><em>juste.</em></h1>
             <p className="intro-note">Un espace pour imaginer,<br />couper et donner forme.</p>
             <div className="intro-line" />
@@ -83,7 +83,7 @@ export default function Atelier() {
       </aside>
 
       <div className="bottom-bar">
-        <div className="coordinates"><span className="coordinates-mark">+</span><span>48°51′ N&nbsp; 2°21′ E</span></div>
+        <div className="coordinates"><span className="coordinates-mark">+</span><span>MARYLEBONE&nbsp; · &nbsp;LONDON W1</span></div>
         <div className="controls-pill" aria-label="Commandes de déplacement">
           <div className="key-cluster">
             <MovementKey><ArrowUp size={11} /></MovementKey>
