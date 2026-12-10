@@ -447,7 +447,7 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       skyLight.intensity = 0.6 + midday * 0.72;
       fill.color.copy(sunColor);
       fill.intensity = 0.12 + midday * 0.25;
-      scene.background.copy(skyColor);
+      if (scene.background instanceof THREE.Color) scene.background.copy(skyColor);
       if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(skyColor);
       domeGlass.color.copy(domeTint);
       domeGlass.emissive.copy(domeTint);
@@ -500,3 +500,4 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
 
   return <div ref={hostRef} className="scene-canvas" aria-label="Atelier de couture 3D, utilisez WASD pour vous déplacer et faites glisser la souris pour regarder autour de vous" />;
 }
+
