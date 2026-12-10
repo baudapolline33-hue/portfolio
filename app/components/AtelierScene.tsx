@@ -103,24 +103,24 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     }
 
     // The walls stop just inside the springline so the cupola can overlap them without seams.
-    box(scene, [10, 0.12, 10], [0, -0.07, 0], mats.chalk, false);
-    box(scene, [10.16, 5.4, 0.18], [0, 2.65, -5.08], mats.white, false);
-    box(scene, [10.16, 5.4, 0.18], [0, 2.65, 5.08], mats.white, false);
-    box(scene, [0.18, 5.4, 10.16], [5.08, 2.65, 0], mats.white, false);
+    box(scene, [17, 0.12, 10], [0, -0.07, 0], mats.chalk, false);
+    box(scene, [17.16, 5.4, 0.18], [0, 2.65, -5.08], mats.white, false);
+    box(scene, [17.16, 5.4, 0.18], [0, 2.65, 5.08], mats.white, false);
+    box(scene, [0.18, 5.4, 10.16], [8.58, 2.65, 0], mats.white, false);
     // Build the left wall around a real window opening to let the daylight read inside.
-    box(scene, [0.18, 5.4, 2.75], [-5.08, 2.65, -3.625], mats.white, false);
-    box(scene, [0.18, 5.4, 3.15], [-5.08, 2.65, 3.425], mats.white, false);
-    box(scene, [0.18, 0.925, 4.1], [-5.08, 0.4125, -0.2], mats.white, false);
-    box(scene, [0.18, 1.225, 4.1], [-5.08, 4.7375, -0.2], mats.white, false);
-    box(scene, [10.16, 0.2, 0.08], [0, 0.12, -4.93], mats.shade, false);
-    box(scene, [10.16, 0.2, 0.08], [0, 0.12, 4.93], mats.shade, false);
-    box(scene, [0.08, 0.2, 10.16], [4.93, 0.12, 0], mats.shade, false);
-    box(scene, [0.08, 0.2, 10.16], [-4.93, 0.12, 0], mats.shade, false);
+    box(scene, [0.18, 5.4, 2.75], [-8.58, 2.65, -3.625], mats.white, false);
+    box(scene, [0.18, 5.4, 3.15], [-8.58, 2.65, 3.425], mats.white, false);
+    box(scene, [0.18, 0.925, 4.1], [-8.58, 0.4125, -0.2], mats.white, false);
+    box(scene, [0.18, 1.225, 4.1], [-8.58, 4.7375, -0.2], mats.white, false);
+    box(scene, [17.16, 0.2, 0.08], [0, 0.12, -4.93], mats.shade, false);
+    box(scene, [17.16, 0.2, 0.08], [0, 0.12, 4.93], mats.shade, false);
+    box(scene, [0.08, 0.2, 10.16], [8.43, 0.12, 0], mats.shade, false);
+    box(scene, [0.08, 0.2, 10.16], [-8.43, 0.12, 0], mats.shade, false);
 
     // A glazed elliptical cupola, with a quiet ironwork grid inspired by Parisian department-store domes.
     const domeBase = 5.32;
     const domeRise = 3.05;
-    const domeX = 5.08;
+    const domeX = 8.58;
     const domeZ = 5.08;
     const domeGlass = new THREE.MeshStandardMaterial({
       color: 0xd7e3df,
@@ -229,13 +229,13 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     scene.add(oculus);
 
     // Tall atelier window on the left wall.
-    box(scene, [0.1, 3.25, 4.1], [-4.92, 2.5, -0.2], mats.glass, false);
+    box(scene, [0.1, 3.25, 4.1], [-8.42, 2.5, -0.2], mats.glass, false);
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x171715, roughness: 0.42, metalness: 0.12 });
-    for (const z of [-2.25, 1.85]) box(scene, [0.22, 3.55, 0.1], [-4.78, 2.5, z], frameMat);
-    for (const y of [0.74, 4.26]) box(scene, [0.22, 0.1, 4.3], [-4.78, y, -0.2], frameMat);
-    box(scene, [0.2, 3.45, 0.08], [-4.76, 2.5, -0.2], frameMat, false);
-    box(scene, [0.2, 0.08, 4.1], [-4.76, 2.5, -0.2], frameMat, false);
-    box(scene, [0.16, 0.08, 4.65], [-4.72, 0.68, -0.2], frameMat);
+    for (const z of [-2.25, 1.85]) box(scene, [0.22, 3.55, 0.1], [-8.28, 2.5, z], frameMat);
+    for (const y of [0.74, 4.26]) box(scene, [0.22, 0.1, 4.3], [-8.28, y, -0.2], frameMat);
+    box(scene, [0.2, 3.45, 0.08], [-8.26, 2.5, -0.2], frameMat, false);
+    box(scene, [0.2, 0.08, 4.1], [-8.26, 2.5, -0.2], frameMat, false);
+    box(scene, [0.16, 0.08, 4.65], [-8.22, 0.68, -0.2], frameMat);
 
     // Marylebone's elegant London terraces appear through the window, with a bright blue sky above.
     const londonBrick = material(0xa56650, 0.9);
@@ -248,7 +248,7 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       { z: 2.9, width: 3.3, height: 7, material: londonSage },
     ];
     for (const building of londonBuildings) {
-      const faceX = -8.15;
+      const faceX = -11.65;
       box(scene, [0.38, building.height, building.width], [faceX, building.height / 2 - 0.02, building.z], building.material, false);
       for (const y of [1.55, 3.1, 4.65]) {
         if (y + 0.42 > building.height) continue;
@@ -268,24 +268,24 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     const partitionHeight = 3.5;
     const partitionTop = partitionHeight + 0.08;
     const partitionY = partitionHeight / 2;
-    box(scene, [0.035, partitionHeight, 5], [-1, partitionY, -2.5], partitionGlass, false);
-    box(scene, [3, partitionHeight, 0.035], [0.5, partitionY, 0], partitionGlass, false);
-    box(scene, [1.8, partitionHeight, 0.035], [4.1, partitionY, 0], partitionGlass, false);
+    box(scene, [0.035, partitionHeight, 5], [2.5, partitionY, -2.5], partitionGlass, false);
+    box(scene, [3, partitionHeight, 0.035], [4, partitionY, 0], partitionGlass, false);
+    box(scene, [1.8, partitionHeight, 0.035], [7.6, partitionY, 0], partitionGlass, false);
     for (const z of [-5, -4.2, -3.4, -2.6, -1.8, -1, -0.2]) {
-      rod(scene, new THREE.Vector3(-1, 0.05, z), new THREE.Vector3(-1, partitionTop, z), 0.026, iron, 8);
+      rod(scene, new THREE.Vector3(2.5, 0.05, z), new THREE.Vector3(2.5, partitionTop, z), 0.026, iron, 8);
     }
     for (const y of [0.08, 1.78, partitionTop]) {
-      rod(scene, new THREE.Vector3(-1, y, -5), new THREE.Vector3(-1, y, 0), 0.032, iron, 8);
-      rod(scene, new THREE.Vector3(-1, y, 0), new THREE.Vector3(2, y, 0), 0.032, iron, 8);
-      rod(scene, new THREE.Vector3(3.2, y, 0), new THREE.Vector3(5, y, 0), 0.032, iron, 8);
+      rod(scene, new THREE.Vector3(2.5, y, -5), new THREE.Vector3(2.5, y, 0), 0.032, iron, 8);
+      rod(scene, new THREE.Vector3(2.5, y, 0), new THREE.Vector3(5.5, y, 0), 0.032, iron, 8);
+      rod(scene, new THREE.Vector3(6.7, y, 0), new THREE.Vector3(8.5, y, 0), 0.032, iron, 8);
     }
-    for (const x of [-1, -0.1, 0.8, 1.7, 2, 3.2, 4.1, 5]) {
+    for (const x of [2.5, 3.4, 4.3, 5.2, 5.5, 6.7, 7.6, 8.5]) {
       rod(scene, new THREE.Vector3(x, 0.05, 0), new THREE.Vector3(x, partitionTop, 0), 0.026, iron, 8);
     }
-    for (const x of [-1, 5]) rod(scene, new THREE.Vector3(x, 0.05, 0), new THREE.Vector3(x, partitionTop, 0), 0.04, iron, 8);
-    rod(scene, new THREE.Vector3(-1, 0.05, -5), new THREE.Vector3(-1, 0.05, 0), 0.045, iron, 8);
-    rod(scene, new THREE.Vector3(-1, partitionTop, -5), new THREE.Vector3(-1, partitionTop, 0), 0.045, iron, 8);
-    for (const [x1, x2] of [[-1, 2], [3.2, 5]]) {
+    for (const x of [2.5, 8.5]) rod(scene, new THREE.Vector3(x, 0.05, 0), new THREE.Vector3(x, partitionTop, 0), 0.04, iron, 8);
+    rod(scene, new THREE.Vector3(2.5, 0.05, -5), new THREE.Vector3(2.5, 0.05, 0), 0.045, iron, 8);
+    rod(scene, new THREE.Vector3(2.5, partitionTop, -5), new THREE.Vector3(2.5, partitionTop, 0), 0.045, iron, 8);
+    for (const [x1, x2] of [[2.5, 5.5], [6.7, 8.5]]) {
       rod(scene, new THREE.Vector3(x1, 0.05, 0), new THREE.Vector3(x2, 0.05, 0), 0.045, iron, 8);
       rod(scene, new THREE.Vector3(x1, partitionTop, 0), new THREE.Vector3(x2, partitionTop, 0), 0.045, iron, 8);
     }
@@ -335,7 +335,7 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
 
     // Garment rail and three simple dress silhouettes.
     const rail = new THREE.Group();
-    rail.position.set(3.12, 0, -3.72);
+    rail.position.set(6.62, 0, -3.72);
     scene.add(rail);
     for (const x of [-1.25, 1.25]) {
       rod(rail, new THREE.Vector3(x, 0.08, 0), new THREE.Vector3(x, 2.67, 0), 0.032, mats.grey);
@@ -374,7 +374,7 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
 
     // Built-in shelf with rolls, folded linens, a ceramic jar and paper patterns.
     const shelf = new THREE.Group();
-    shelf.position.set(4.2, 0, -1.7);
+    shelf.position.set(7.7, 0, -1.7);
     scene.add(shelf);
     box(shelf, [0.65, 2.72, 2.8], [0, 1.39, 0], mats.chalk);
     for (const y of [0.36, 1.22, 2.08]) box(shelf, [0.74, 0.08, 2.88], [-0.04, y, 0], mats.white);
@@ -401,11 +401,11 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     }
 
     // A wall-mounted pattern rail and quiet, architectural marks.
-    box(scene, [3.5, 0.06, 0.1], [1.32, 2.62, -5.33], mats.grey);
+    box(scene, [3.5, 0.06, 0.1], [1.32, 2.62, -4.92], mats.grey);
     for (let i = 0; i < 5; i += 1) {
       const x = -0.08 + i * 0.7;
       const length = i % 2 === 0 ? 1.18 : 1.48;
-      const pattern = box(scene, [0.55, length, 0.045], [x, 1.98 + (1.48 - length) / 2, -5.25], i % 2 ? mats.chalk : mats.shade);
+      const pattern = box(scene, [0.55, length, 0.045], [x, 1.98 + (1.48 - length) / 2, -4.84], i % 2 ? mats.chalk : mats.shade);
       pattern.rotation.z = (i - 2) * 0.035;
     }
 
@@ -413,16 +413,18 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     const obstacles: [number, number, number, number][] = [
       [0, 0.3, 1.77, 0.91],
       [-3.35, -0.6, 0.48, 0.48],
-      [3.12, -3.72, 1.36, 0.22],
-      [4.2, -1.7, 0.54, 1.48],
+      [6.62, -3.72, 1.36, 0.22],
+      [7.7, -1.7, 0.54, 1.48],
       [2.58, 0.68, 0.52, 0.52],
-      [-1, -2.5, 0.16, 2.56],
-      [0.5, 0, 1.54, 0.16],
-      [4.1, 0, 0.94, 0.16],
+      [2.5, -2.5, 0.16, 2.56],
+      [4, 0, 1.54, 0.16],
+      [7.6, 0, 0.94, 0.16],
     ];
     const handledKeys = new Set(["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"]);
     let yaw = 0;
+    let yawTarget = 0;
     let pitch = 0.48;
+    let pitchTarget = 0.48;
     let dragging = false;
     let pointerX = 0;
     let pointerY = 0;
@@ -441,6 +443,7 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     const blur = () => { keys.clear(); dragging = false; };
     const pointerDown = (event: PointerEvent) => {
       dragging = true;
+      if (event.pointerType === "touch") keys.add("w");
       pointerX = event.clientX;
       pointerY = event.clientY;
       renderer.domElement.classList.add("is-dragging");
@@ -451,10 +454,10 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       const dy = event.clientY - pointerY;
       pointerX = event.clientX;
       pointerY = event.clientY;
-      yaw -= dx * 0.003;
-      pitch = THREE.MathUtils.clamp(pitch - dy * 0.0024, -0.38, 0.55);
+      yawTarget -= dx * 0.003;
+      pitchTarget = THREE.MathUtils.clamp(pitchTarget - dy * 0.0024, -0.38, 0.55);
     };
-    const pointerUp = () => { dragging = false; renderer.domElement.classList.remove("is-dragging"); };
+    const pointerUp = () => { dragging = false; keys.delete("w"); renderer.domElement.classList.remove("is-dragging"); };
     const resize = () => {
       const width = host.clientWidth;
       const height = host.clientHeight;
@@ -474,6 +477,8 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     resize();
 
     const clock = new THREE.Clock();
+    const movementVelocity = new THREE.Vector2();
+    const desiredVelocity = new THREE.Vector2();
     const sunriseColor = new THREE.Color(0xffa66f);
     const middayColor = new THREE.Color(0xfff8e9);
     const sunsetColor = new THREE.Color(0xf18459);
@@ -512,16 +517,24 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
 
       const forward = Number(keys.has("w") || keys.has("arrowup")) - Number(keys.has("s") || keys.has("arrowdown"));
       const sideways = Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft"));
-      const moving = forward !== 0 || sideways !== 0;
-      if (moving) {
-        const distance = 2.15 * delta / Math.max(Math.hypot(forward, sideways), 1);
-        const nextX = THREE.MathUtils.clamp(camera.position.x + (-Math.sin(yaw) * forward + Math.cos(yaw) * sideways) * distance, -4.45, 4.45);
-        const nextZ = THREE.MathUtils.clamp(camera.position.z + (-Math.cos(yaw) * forward - Math.sin(yaw) * sideways) * distance, -4.45, 4.45);
-        const collides = (x: number, z: number) => obstacles.some(([ox, oz, hx, hz]) => Math.abs(x - ox) < hx + 0.23 && Math.abs(z - oz) < hz + 0.23);
-        if (!collides(nextX, camera.position.z)) camera.position.x = nextX;
-        if (!collides(camera.position.x, nextZ)) camera.position.z = nextZ;
-      }
-      camera.position.y = 1.63 + (moving ? Math.sin(elapsed * 8) * 0.012 : 0);
+      const inputLength = Math.hypot(forward, sideways);
+      const inputScale = inputLength > 1 ? 1 / inputLength : 1;
+      desiredVelocity.set(
+        (-Math.sin(yaw) * forward + Math.cos(yaw) * sideways) * 2.5 * inputScale,
+        (-Math.cos(yaw) * forward - Math.sin(yaw) * sideways) * 2.5 * inputScale,
+      );
+      movementVelocity.lerp(desiredVelocity, 1 - Math.exp(-delta * 5.5));
+      yaw += (yawTarget - yaw) * (1 - Math.exp(-delta * 11));
+      pitch += (pitchTarget - pitch) * (1 - Math.exp(-delta * 11));
+      const moving = inputLength > 0 || movementVelocity.lengthSq() > 0.012;
+      const nextX = THREE.MathUtils.clamp(camera.position.x + movementVelocity.x * delta, -8, 8);
+      const nextZ = THREE.MathUtils.clamp(camera.position.z + movementVelocity.y * delta, -4.45, 4.45);
+      const collides = (x: number, z: number) => obstacles.some(([ox, oz, hx, hz]) => Math.abs(x - ox) < hx + 0.23 && Math.abs(z - oz) < hz + 0.23);
+      if (!collides(nextX, camera.position.z)) camera.position.x = nextX;
+      else movementVelocity.x = 0;
+      if (!collides(camera.position.x, nextZ)) camera.position.z = nextZ;
+      else movementVelocity.y = 0;
+      camera.position.y = 1.63 + (moving ? Math.sin(elapsed * 8) * Math.min(movementVelocity.length() * 0.0048, 0.018) : 0);
       camera.rotation.y = yaw;
       camera.rotation.x = pitch;
       if (moving !== wasMoving) {
@@ -554,5 +567,5 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     };
   }, [onMove, onReady]);
 
-  return <div ref={hostRef} className="scene-canvas" aria-label="Atelier de couture 3D, utilisez WASD pour vous déplacer et faites glisser la souris pour regarder autour de vous" />;
+  return <div ref={hostRef} className="scene-canvas" aria-label="Atelier de couture 3D. Utilisez WASD ou maintenez le doigt sur l’écran pour avancer ; glissez pour regarder autour de vous." />;
 }

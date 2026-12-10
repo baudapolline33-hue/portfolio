@@ -1,15 +1,10 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
-import { ArrowDown, ArrowLeft, ArrowRight, ArrowUp, Expand, Scissors } from "lucide-react";
+import { Expand, Scissors } from "lucide-react";
 import { AtelierScene } from "@/app/components/AtelierScene";
-
-function MovementKey({ children }: { children: ReactNode }) {
-  return <span className="key-cap">{children}</span>;
-}
 
 export default function Atelier() {
   const [ready, setReady] = useState(false);
@@ -18,10 +13,6 @@ export default function Atelier() {
   const markReady = useCallback(() => setReady(true), []);
   const timeLabel = `${String(Math.floor(timeOfDay)).padStart(2, "0")}:00`;
   const daylightLabel = timeOfDay < 9 ? "LEVER DU SOLEIL" : timeOfDay >= 18 ? "COUCHER DU SOLEIL" : "GRAND SOLEIL";
-
-  function moveKey(key: string, type: "keydown" | "keyup") {
-    window.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true }));
-  }
 
   return (
     <main className="atelier-shell min-h-screen">
@@ -38,24 +29,6 @@ export default function Atelier() {
           <Expand size={16} strokeWidth={1.5} />
         </button>
       </header>
-
-      <section className="daylight-control" aria-label="Réglage de la lumière du jour">
-        <div className="daylight-heading">
-          <label htmlFor="daylight-time">LUMIÈRE DU JOUR</label>
-          <output htmlFor="daylight-time">{timeLabel}<span>{daylightLabel}</span></output>
-        </div>
-        <input
-          id="daylight-time"
-          type="range"
-          min="6"
-          max="20"
-          step="1"
-          value={timeOfDay}
-          onChange={(event) => setTimeOfDay(Number(event.target.value))}
-          aria-label="Heure de la journée, de 6 heures à 20 heures"
-        />
-        <div className="daylight-marks" aria-hidden="true"><span>06&nbsp; AUBE</span><span>13&nbsp; MIDI</span><span>20&nbsp; SOIR</span></div>
-      </section>
 
       <AnimatePresence>
         {!moving && (
@@ -79,27 +52,31 @@ export default function Atelier() {
       <aside className="scene-note" aria-live="polite">
         <span className="scene-note-number">01</span>
         <span className="scene-note-divider" />
-        <span>{moving ? "EN EXPLORATION" : "L’ATELIER, VU DE L’INTÉRIEUR"}</span>
+        <span>{moving ? "EN EXPLORATION" : "WASD · GLISSER POUR REGARDER"}</span>
       </aside>
 
       <div className="bottom-bar">
         <div className="coordinates"><span className="coordinates-mark">+</span><span>MARYLEBONE&nbsp; · &nbsp;LONDON W1</span></div>
-        <div className="controls-pill" aria-label="Commandes de déplacement">
-          <div className="key-cluster">
-            <MovementKey><ArrowUp size={11} /></MovementKey>
-            <div className="key-row"><MovementKey><ArrowLeft size={11} /></MovementKey><MovementKey><ArrowDown size={11} /></MovementKey><MovementKey><ArrowRight size={11} /></MovementKey></div>
+        <section className="daylight-control" aria-label="Réglage de la lumière du jour">
+          <div className="daylight-heading">
+            <label htmlFor="daylight-time">LUMIÈRE DU JOUR</label>
+            <output htmlFor="daylight-time">{timeLabel}<span>{daylightLabel}</span></output>
           </div>
-          <span className="controls-text"><strong>SE DÉPLACER</strong><span>CLAVIER&nbsp; WASD</span></span>
-          <span className="control-divider" />
-          <span className="drag-indicator"><span className="mouse-icon"><i /></span><span>GLISSER POUR<br />REGARDER</span></span>
-        </div>
+          <input
+            id="daylight-time"
+            type="range"
+            min="6"
+            max="20"
+            step="1"
+            value={timeOfDay}
+            onChange={(event) => setTimeOfDay(Number(event.target.value))}
+            aria-label="Heure de la journée, de 6 heures à 20 heures"
+          />
+          <div className="daylight-marks" aria-hidden="true"><span>06&nbsp; AUBE</span><span>13&nbsp; MIDI</span><span>20&nbsp; SOIR</span></div>
+        </section>
         <div className="room-status"><span className="status-animation" aria-hidden="true"><DotLottieReact src="/atelier-pulse.json" autoplay loop /></span>{ready ? "ATELIER OUVERT" : "OUVERTURE DE L’ATELIER"}</div>
       </div>
 
-      <div className="mobile-controls" aria-label="Commandes tactiles">
-        <button aria-label="Avancer" onPointerDown={() => moveKey("w", "keydown")} onPointerUp={() => moveKey("w", "keyup")} onPointerCancel={() => moveKey("w", "keyup")} onPointerLeave={() => moveKey("w", "keyup")}><ArrowUp size={18} /></button>
-        <div><button aria-label="Aller à gauche" onPointerDown={() => moveKey("a", "keydown")} onPointerUp={() => moveKey("a", "keyup")} onPointerCancel={() => moveKey("a", "keyup")} onPointerLeave={() => moveKey("a", "keyup")}><ArrowLeft size={18} /></button><button aria-label="Reculer" onPointerDown={() => moveKey("s", "keydown")} onPointerUp={() => moveKey("s", "keyup")} onPointerCancel={() => moveKey("s", "keyup")} onPointerLeave={() => moveKey("s", "keyup")}><ArrowDown size={18} /></button><button aria-label="Aller à droite" onPointerDown={() => moveKey("d", "keydown")} onPointerUp={() => moveKey("d", "keyup")} onPointerCancel={() => moveKey("d", "keyup")} onPointerLeave={() => moveKey("d", "keyup")}><ArrowRight size={18} /></button></div>
-      </div>
     </main>
   );
 }
