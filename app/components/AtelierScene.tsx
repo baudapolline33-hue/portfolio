@@ -341,9 +341,36 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     };
 
     // The room stays closed on four sides; the rear wall has six tall French windows.
+    // An arched opening is cut into the right stone wall for the recessed light.
+    const recessedLightZ = -2.4;
+    const nicheBottom = 1.78;
+    const nicheShoulder = 2.65;
+    const nicheRadius = 0.58;
+    const traceArch = (path: THREE.Path | THREE.Shape, centerZ: number, bottom: number, shoulder: number, radius: number) => {
+      path.moveTo(centerZ - radius, bottom);
+      path.lineTo(centerZ - radius, shoulder);
+      path.absarc(centerZ, shoulder, radius, Math.PI, 0, true);
+      path.lineTo(centerZ + radius, bottom);
+      path.closePath();
+    };
+    const rightWallShape = new THREE.Shape();
+    rightWallShape.moveTo(-5.08, 0);
+    rightWallShape.lineTo(5.08, 0);
+    rightWallShape.lineTo(5.08, 5.4);
+    rightWallShape.lineTo(-5.08, 5.4);
+    rightWallShape.closePath();
+    const nicheOpening = new THREE.Path();
+    traceArch(nicheOpening, recessedLightZ, nicheBottom, nicheShoulder, nicheRadius);
+    rightWallShape.holes.push(nicheOpening);
+    const rightWallGeometry = new THREE.ExtrudeGeometry(rightWallShape, { depth: 0.18, bevelEnabled: false, curveSegments: 32 });
+    const rightWall = new THREE.Mesh(rightWallGeometry, rightStone);
+    rightWall.position.set(8.67, 0, 0);
+    rightWall.rotation.y = -Math.PI / 2;
+    rightWall.castShadow = true;
+    rightWall.receiveShadow = true;
+    scene.add(rightWall);
     box(scene, [17, 0.12, 10], [0, -0.07, 0], parquetMat, false);
     box(scene, [17.16, 5.4, 0.18], [0, 2.65, 5.08], frontStone, false);
-    box(scene, [0.18, 5.4, 10.16], [8.58, 2.65, 0], rightStone, false);
     box(scene, [0.18, 5.4, 10.16], [-8.58, 2.65, 0], plasterMat, false);
     const windowCenters = [-6.875, -4.125, -1.375, 1.375, 4.125, 6.875];
     const windowWidth = 2.1;
@@ -586,10 +613,75 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     oculus.rotation.x = Math.PI / 2;
     scene.add(oculus);
 
+    // A colored oval LED sits inside the arched stone recess, set back into the wall.
+    const nicheBackingShape = new THREE.Shape();
+    traceArch(nicheBackingShape, recessedLightZ, nicheBottom + 0.045, nicheShoulder, nicheRadius - 0.045);
+    const nicheBacking = new THREE.Mesh(
+      new THREE.ShapeGeometry(nicheBackingShape, 32),
+      new THREE.MeshStandardMaterial({ color: 0x33262b, roughness: 0.78, metalness: 0.04, side: THREE.DoubleSide }),
+    );
+    nicheBacking.position.set(8.57, 0, 0);
+    nicheBacking.rotation.y = -Math.PI / 2;
+    nicheBacking.receiveShadow = true;
+    scene.add(nicheBacking);
+
+    const haloCanvas = document.createElement("canvas");
+    haloCanvas.width = 512;
+    haloCanvas.height = 512;
+    const haloContext = haloCanvas.getContext("2d");
+    if (haloContext) {
+      const halo = haloContext.createRadialGradient(256, 256, 26, 256, 256, 256);
+      halo.addColorStop(0, "rgba(255, 53, 147, .56)");
+      halo.addColorStop(0.58, "rgba(255, 54, 117, .25)");
+      halo.addColorStop(1, "rgba(255, 86, 99, 0)");
+      haloContext.fillStyle = halo;
+      haloContext.fillRect(0, 0, 512, 512);
+    }
+    const haloTexture = new THREE.CanvasTexture(haloCanvas);
+    haloTexture.colorSpace = THREE.SRGBColorSpace;
+    const haloMaterial = new THREE.MeshBasicMaterial({ map: haloTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+    const haloMesh = new THREE.Mesh(new THREE.CircleGeometry(1, 64), haloMaterial);
+    haloMesh.position.set(8.555, 2.55, recessedLightZ);
+    haloMesh.rotation.y = -Math.PI / 2;
+    haloMesh.scale.set(0.78, 0.98, 1);
+    scene.add(haloMesh);
+
+    const lightCanvas = document.createElement("canvas");
+    lightCanvas.width = 512;
+    lightCanvas.height = 768;
+    const lightContext = lightCanvas.getContext("2d");
+    if (lightContext) {
+      const lens = lightContext.createRadialGradient(256, 370, 28, 256, 370, 360);
+      lens.addColorStop(0, "#c84ce8");
+      lens.addColorStop(0.42, "#ef329e");
+      lens.addColorStop(0.78, "#fa536e");
+      lens.addColorStop(1, "#ffb56f");
+      lightContext.fillStyle = lens;
+      lightContext.fillRect(0, 0, 512, 768);
+      lightContext.strokeStyle = "rgba(255,238,218,.32)";
+      lightContext.lineWidth = 9;
+      lightContext.beginPath();
+      lightContext.ellipse(256, 370, 235, 350, 0, 0, Math.PI * 2);
+      lightContext.stroke();
+    }
+    const lightTexture = new THREE.CanvasTexture(lightCanvas);
+    lightTexture.colorSpace = THREE.SRGBColorSpace;
+    const lensMaterial = new THREE.MeshBasicMaterial({ map: lightTexture, side: THREE.DoubleSide, toneMapped: false });
+    const lensMesh = new THREE.Mesh(new THREE.CircleGeometry(1, 64), lensMaterial);
+    lensMesh.position.set(8.535, 2.55, recessedLightZ);
+    lensMesh.rotation.y = -Math.PI / 2;
+    lensMesh.scale.set(0.32, 0.52, 1);
+    scene.add(lensMesh);
+    const nicheGlow = new THREE.PointLight(0xff438e, 0.9, 3.2, 2);
+    nicheGlow.position.set(8.45, 2.55, recessedLightZ);
+    scene.add(nicheGlow);
+
     // Brass-and-glass wall lights add the warm notes from the reference atelier.
     const sconceGlass = new THREE.MeshStandardMaterial({ color: 0xfff2dc, roughness: 0.3, emissive: 0xffd8a6, emissiveIntensity: 0.38, side: THREE.DoubleSide });
     for (const side of [-1, 1]) {
       for (const z of [-2.4, 1.65]) {
+        // The right-wall sconce at this point is replaced by the recessed light above.
+        if (side === 1 && z === recessedLightZ) continue;
         const x = side * 8.38;
         rod(scene, new THREE.Vector3(x, 3.08, z), new THREE.Vector3(x - side * 0.25, 3.08, z), 0.026, brass);
         rod(scene, new THREE.Vector3(x - side * 0.25, 3.08, z), new THREE.Vector3(x - side * 0.29, 3.34, z), 0.022, brass);
@@ -865,6 +957,8 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       worktopTexture.dispose();
       plasterTexture.dispose();
       textileTexture.dispose();
+      haloTexture.dispose();
+      lightTexture.dispose();
       environmentTarget.dispose();
       frontStone.map?.dispose();
       rightStone.map?.dispose();
