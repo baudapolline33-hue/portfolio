@@ -14,7 +14,10 @@ function MovementKey({ children }: { children: ReactNode }) {
 export default function Atelier() {
   const [ready, setReady] = useState(false);
   const [moving, setMoving] = useState(false);
+  const [timeOfDay, setTimeOfDay] = useState(13);
   const markReady = useCallback(() => setReady(true), []);
+  const timeLabel = `${String(Math.floor(timeOfDay)).padStart(2, "0")}:00`;
+  const daylightLabel = timeOfDay < 9 ? "LEVER DU SOLEIL" : timeOfDay >= 18 ? "COUCHER DU SOLEIL" : "GRAND SOLEIL";
 
   function moveKey(key: string, type: "keydown" | "keyup") {
     window.dispatchEvent(new KeyboardEvent(type, { key, bubbles: true }));
@@ -22,7 +25,7 @@ export default function Atelier() {
 
   return (
     <main className="atelier-shell min-h-screen">
-      <AtelierScene onReady={markReady} onMove={setMoving} />
+      <AtelierScene onReady={markReady} onMove={setMoving} timeOfDay={timeOfDay} />
       <div className="grain" aria-hidden="true" />
 
       <header className="topbar">
@@ -35,6 +38,24 @@ export default function Atelier() {
           <Expand size={16} strokeWidth={1.5} />
         </button>
       </header>
+
+      <section className="daylight-control" aria-label="Réglage de la lumière du jour">
+        <div className="daylight-heading">
+          <label htmlFor="daylight-time">LUMIÈRE DU JOUR</label>
+          <output htmlFor="daylight-time">{timeLabel}<span>{daylightLabel}</span></output>
+        </div>
+        <input
+          id="daylight-time"
+          type="range"
+          min="6"
+          max="20"
+          step="1"
+          value={timeOfDay}
+          onChange={(event) => setTimeOfDay(Number(event.target.value))}
+          aria-label="Heure de la journée, de 6 heures à 20 heures"
+        />
+        <div className="daylight-marks" aria-hidden="true"><span>06&nbsp; AUBE</span><span>13&nbsp; MIDI</span><span>20&nbsp; SOIR</span></div>
+      </section>
 
       <AnimatePresence>
         {!moving && (

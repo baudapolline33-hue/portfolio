@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 
-type Props = { onReady: () => void; onMove: (moving: boolean) => void };
+type Props = { onReady: () => void; onMove: (moving: boolean) => void; timeOfDay: number };
 
 const ivory = 0xfaf9f7;
 const chalk = 0xf2f1ee;
@@ -14,8 +14,10 @@ function material(color: number, roughness = 0.82) {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.015 });
 }
 
-export function AtelierScene({ onReady, onMove }: Props) {
+export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
   const hostRef = useRef<HTMLDivElement>(null);
+  const timeRef = useRef(timeOfDay);
+  timeRef.current = timeOfDay;
 
   useEffect(() => {
     const host = hostRef.current;
@@ -26,7 +28,7 @@ export function AtelierScene({ onReady, onMove }: Props) {
     scene.fog = new THREE.Fog(0xf0efec, 13, 26);
 
     const camera = new THREE.PerspectiveCamera(54, 1, 0.08, 60);
-    camera.position.set(0, 1.63, 5.7);
+    camera.position.set(0, 1.63, 1.7);
     camera.rotation.order = "YXZ";
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
@@ -38,7 +40,8 @@ export function AtelierScene({ onReady, onMove }: Props) {
     renderer.toneMappingExposure = 0.88;
     host.appendChild(renderer.domElement);
 
-    scene.add(new THREE.HemisphereLight(0xfffdf9, 0xd3d1ca, 1.15));
+    const skyLight = new THREE.HemisphereLight(0xfffdf9, 0xd3d1ca, 1.15);
+    scene.add(skyLight);
     const sun = new THREE.DirectionalLight(0xfffcf6, 1.55);
     sun.position.set(-4, 8, 4);
     sun.castShadow = true;
@@ -62,7 +65,7 @@ export function AtelierScene({ onReady, onMove }: Props) {
       grey: material(warmGrey),
       metal: new THREE.MeshStandardMaterial({ color: 0xcac9c4, roughness: 0.42, metalness: 0.46 }),
       dark: material(0x9c9b95, 0.55),
-      glass: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.24, metalness: 0.06, emissive: 0xfaf9f5, emissiveIntensity: 0.14 }),
+      glass: new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.18, metalness: 0.04, emissive: 0xfaf9f5, emissiveIntensity: 0.08, transparent: true, opacity: 0.24, depthWrite: false, side: THREE.DoubleSide }),
     };
 
     function box(parent: THREE.Object3D, size: [number, number, number], pos: [number, number, number], mat: THREE.Material, cast = true) {
@@ -102,9 +105,15 @@ export function AtelierScene({ onReady, onMove }: Props) {
     // The walls stop just inside the springline so the cupola can overlap them without seams.
     box(scene, [14, 0.12, 11], [0, -0.07, 0], mats.chalk, false);
     box(scene, [14, 5.4, 0.18], [0, 2.65, -5.52], mats.white, false);
+    box(scene, [14, 5.4, 0.18], [0, 2.65, 5.52], mats.white, false);
     box(scene, [0.18, 5.4, 11], [7, 2.65, 0], mats.white, false);
-    box(scene, [0.18, 5.4, 11], [-7, 2.65, 0], mats.white, false);
+    // Build the left wall around a real window opening to let the daylight read inside.
+    box(scene, [0.18, 5.4, 2.65], [-7, 2.65, -4.175], mats.white, false);
+    box(scene, [0.18, 5.4, 4.25], [-7, 2.65, 3.375], mats.white, false);
+    box(scene, [0.18, 0.925, 4.1], [-7, 0.4125, -0.8], mats.white, false);
+    box(scene, [0.18, 1.225, 4.1], [-7, 4.7375, -0.8], mats.white, false);
     box(scene, [14, 0.2, 0.08], [0, 0.12, -5.37], mats.shade, false);
+    box(scene, [14, 0.2, 0.08], [0, 0.12, 5.37], mats.shade, false);
     box(scene, [0.08, 0.2, 11], [6.87, 0.12, 0], mats.shade, false);
     box(scene, [0.08, 0.2, 11], [-6.87, 0.12, 0], mats.shade, false);
 
@@ -114,17 +123,17 @@ export function AtelierScene({ onReady, onMove }: Props) {
     const domeX = 7.08;
     const domeZ = 5.62;
     const domeGlass = new THREE.MeshStandardMaterial({
-      color: 0xe7eee9,
-      roughness: 0.3,
-      metalness: 0.08,
-      emissive: 0xe6eee9,
-      emissiveIntensity: 0.28,
+      color: 0xd7e3df,
+      roughness: 0.2,
+      metalness: 0.1,
+      emissive: 0xd7e3df,
+      emissiveIntensity: 0.34,
       transparent: true,
-      opacity: 0.48,
+      opacity: 0.68,
       side: THREE.DoubleSide,
       depthWrite: false,
     });
-    const domeFrame = new THREE.MeshStandardMaterial({ color: 0xc3b9a7, roughness: 0.4, metalness: 0.38 });
+    const domeFrame = new THREE.MeshStandardMaterial({ color: 0x8d8376, roughness: 0.36, metalness: 0.42 });
     const domePoint = (latitude: number, longitude: number, offset = 0) => {
       const cosine = Math.cos(longitude);
       const sine = Math.sin(longitude);
@@ -160,11 +169,14 @@ export function AtelierScene({ onReady, onMove }: Props) {
     shellGeometry.setIndex(shellIndices);
     shellGeometry.computeVertexNormals();
     const shellMaterial = new THREE.MeshStandardMaterial({
-      color: 0xe7e9e5,
-      roughness: 0.56,
+      color: 0xdce7e2,
+      roughness: 0.4,
       metalness: 0.02,
-      emissive: 0xe7e9e5,
-      emissiveIntensity: 0.32,
+      emissive: 0xdce7e2,
+      emissiveIntensity: 0.24,
+      transparent: true,
+      opacity: 0.34,
+      depthWrite: false,
       side: THREE.DoubleSide,
     });
     const shell = new THREE.Mesh(shellGeometry, shellMaterial);
@@ -193,12 +205,12 @@ export function AtelierScene({ onReady, onMove }: Props) {
     scene.add(domePanels);
 
     // Fine curved ribs and circular bands make the glass structure legible from below.
-    const ribCount = 24;
+    const ribCount = 32;
     for (let rib = 0; rib < ribCount; rib += 1) {
       const longitude = (Math.PI * 2 * rib) / ribCount;
       const points = Array.from({ length: 33 }, (_, index) => domePoint((Math.PI / 2) * (index / 32), longitude, 0.035));
       const curve = new THREE.CatmullRomCurve3(points);
-      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 56, rib % 3 === 0 ? 0.034 : 0.02, 6, false), domeFrame);
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 56, rib % 4 === 0 ? 0.052 : 0.032, 8, false), domeFrame);
       mesh.castShadow = true;
       scene.add(mesh);
     }
@@ -206,24 +218,24 @@ export function AtelierScene({ onReady, onMove }: Props) {
       const latitude = (Math.PI / 2) * (band / 6);
       const points = Array.from({ length: 97 }, (_, index) => domePoint(latitude, (Math.PI * 2 * index) / 96, 0.035));
       const curve = new THREE.CatmullRomCurve3(points);
-      scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 160, 0.024, 6, true), domeFrame));
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 160, 0.034, 8, true), domeFrame));
     }
     const springlinePoints = Array.from({ length: 129 }, (_, index) => domePoint(Math.PI / 2, (Math.PI * 2 * index) / 128, 0.035));
     const springline = new THREE.CatmullRomCurve3(springlinePoints);
     scene.add(new THREE.Mesh(new THREE.TubeGeometry(springline, 192, 0.055, 8, true), domeFrame));
-    const oculus = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 8, 48), domeFrame);
+    const oculus = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.055, 8, 48), domeFrame);
     oculus.position.y = domeBase + domeRise;
     oculus.rotation.x = Math.PI / 2;
     scene.add(oculus);
 
     // Tall atelier window on the left wall.
     box(scene, [0.1, 3.25, 4.1], [-6.84, 2.5, -0.8], mats.glass, false);
-    const frameMat = mats.white;
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x171715, roughness: 0.42, metalness: 0.12 });
     for (const z of [-2.9, 1.3]) box(scene, [0.22, 3.55, 0.1], [-6.68, 2.5, z], frameMat);
     for (const y of [0.74, 4.26]) box(scene, [0.22, 0.1, 4.3], [-6.68, y, -0.8], frameMat);
-    box(scene, [0.2, 3.45, 0.08], [-6.66, 2.5, -0.8], mats.shade, false);
-    box(scene, [0.2, 0.08, 4.1], [-6.66, 2.5, -0.8], mats.shade, false);
-    box(scene, [0.16, 0.08, 4.65], [-6.62, 0.68, -0.8], mats.white);
+    box(scene, [0.2, 3.45, 0.08], [-6.66, 2.5, -0.8], frameMat, false);
+    box(scene, [0.2, 0.08, 4.1], [-6.66, 2.5, -0.8], frameMat, false);
+    box(scene, [0.16, 0.08, 4.65], [-6.62, 0.68, -0.8], frameMat);
 
     // Cutting table.
     const table = new THREE.Group();
@@ -354,7 +366,7 @@ export function AtelierScene({ onReady, onMove }: Props) {
     ];
     const handledKeys = new Set(["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"]);
     let yaw = 0;
-    let pitch = -0.035;
+    let pitch = 0.48;
     let dragging = false;
     let pointerX = 0;
     let pointerY = 0;
@@ -384,7 +396,7 @@ export function AtelierScene({ onReady, onMove }: Props) {
       pointerX = event.clientX;
       pointerY = event.clientY;
       yaw -= dx * 0.003;
-      pitch = THREE.MathUtils.clamp(pitch - dy * 0.0024, -0.38, 0.28);
+      pitch = THREE.MathUtils.clamp(pitch - dy * 0.0024, -0.38, 0.55);
     };
     const pointerUp = () => { dragging = false; renderer.domElement.classList.remove("is-dragging"); };
     const resize = () => {
@@ -406,6 +418,15 @@ export function AtelierScene({ onReady, onMove }: Props) {
     resize();
 
     const clock = new THREE.Clock();
+    const sunriseColor = new THREE.Color(0xffa66f);
+    const middayColor = new THREE.Color(0xfff8e9);
+    const sunsetColor = new THREE.Color(0xf18459);
+    const skyColor = new THREE.Color();
+    const skyBlue = new THREE.Color(0xc9d9e7);
+    const sunColor = new THREE.Color();
+    const domeTint = new THREE.Color();
+    const warmGlass = new THREE.Color(0xf0b591);
+    const coolGlass = new THREE.Color(0xc6d9d4);
     const animate = () => {
       frame = requestAnimationFrame(animate);
       const elapsed = clock.getElapsedTime();
@@ -413,13 +434,33 @@ export function AtelierScene({ onReady, onMove }: Props) {
       const delta = Math.min((now - previousTime) / 1000, 0.045);
       previousTime = now;
 
+      const daylight = THREE.MathUtils.clamp((timeRef.current - 6) / 14, 0, 1);
+      const midday = 1 - Math.abs(daylight - 0.5) * 2;
+      sunColor.copy(daylight < 0.5 ? sunriseColor : middayColor).lerp(daylight < 0.5 ? middayColor : sunsetColor, daylight < 0.5 ? daylight * 2 : (daylight - 0.5) * 2);
+      skyColor.setHex(0xf0efec).lerp(skyBlue, midday * 0.58);
+      domeTint.copy(warmGlass).lerp(coolGlass, midday);
+      const lightStrength = 0.48 + midday * 1.35;
+      sun.color.copy(sunColor);
+      sun.intensity = lightStrength;
+      sun.position.set(-5 + daylight * 10, 1.4 + midday * 7.2, 3.2 - daylight * 6.4);
+      skyLight.color.copy(skyColor);
+      skyLight.intensity = 0.6 + midday * 0.72;
+      fill.color.copy(sunColor);
+      fill.intensity = 0.12 + midday * 0.25;
+      scene.background.copy(skyColor);
+      if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(skyColor);
+      domeGlass.color.copy(domeTint);
+      domeGlass.emissive.copy(domeTint);
+      shellMaterial.color.copy(domeTint);
+      shellMaterial.emissive.copy(domeTint);
+
       const forward = Number(keys.has("w") || keys.has("arrowup")) - Number(keys.has("s") || keys.has("arrowdown"));
       const sideways = Number(keys.has("d") || keys.has("arrowright")) - Number(keys.has("a") || keys.has("arrowleft"));
       const moving = forward !== 0 || sideways !== 0;
       if (moving) {
         const distance = 2.15 * delta / Math.max(Math.hypot(forward, sideways), 1);
         const nextX = THREE.MathUtils.clamp(camera.position.x + (-Math.sin(yaw) * forward + Math.cos(yaw) * sideways) * distance, -6.25, 6.25);
-        const nextZ = THREE.MathUtils.clamp(camera.position.z + (-Math.cos(yaw) * forward - Math.sin(yaw) * sideways) * distance, -4.85, 4.65);
+        const nextZ = THREE.MathUtils.clamp(camera.position.z + (-Math.cos(yaw) * forward - Math.sin(yaw) * sideways) * distance, -4.85, 4.85);
         const collides = (x: number, z: number) => obstacles.some(([ox, oz, hx, hz]) => Math.abs(x - ox) < hx + 0.23 && Math.abs(z - oz) < hz + 0.23);
         if (!collides(nextX, camera.position.z)) camera.position.x = nextX;
         if (!collides(camera.position.x, nextZ)) camera.position.z = nextZ;
