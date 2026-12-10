@@ -47,7 +47,7 @@ export default function Atelier() {
             aria-label="Présentation de l’atelier"
           >
             <p className="eyebrow">LIEU DE CRÉATION · PARIS</p>
-            <h1>Le geste<br /><em>juste.</em></h1>
+            <h1>Un geste<br /><em>juste.</em></h1>
             <p className="intro-note">Un espace pour imaginer,<br />couper et donner forme.</p>
             <div className="intro-line" />
             <p className="intro-caption">PRENEZ LE TEMPS<br />D’ENTRER.</p>

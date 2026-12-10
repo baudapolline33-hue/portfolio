@@ -108,6 +108,71 @@ export function AtelierScene({ onReady, onMove }: Props) {
     box(scene, [0.08, 0.2, 11], [6.87, 0.12, 0], mats.shade, false);
     box(scene, [0.08, 0.2, 11], [-6.87, 0.12, 0], mats.shade, false);
 
+    // A glazed elliptical cupola, with a quiet ironwork grid inspired by Parisian department-store domes.
+    const domeBase = 5.05;
+    const domeRise = 3.05;
+    const domeX = 6.9;
+    const domeZ = 5.35;
+    const domeGlass = new THREE.MeshStandardMaterial({
+      color: 0xe7eee9,
+      roughness: 0.3,
+      metalness: 0.08,
+      emissive: 0xe6eee9,
+      emissiveIntensity: 0.28,
+      transparent: true,
+      opacity: 0.48,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+    });
+    const domeFrame = new THREE.MeshStandardMaterial({ color: 0xc3b9a7, roughness: 0.4, metalness: 0.38 });
+    const domePoint = (latitude: number, longitude: number) => new THREE.Vector3(
+      domeX * Math.sin(latitude) * Math.cos(longitude),
+      domeBase + domeRise * Math.cos(latitude),
+      domeZ * Math.sin(latitude) * Math.sin(longitude),
+    );
+    const domePanels = new THREE.Group();
+    const longitudeCount = 32;
+    const latitudeCount = 10;
+    for (let row = 0; row < latitudeCount; row += 1) {
+      const top = (Math.PI / 2) * (row / latitudeCount);
+      const bottom = (Math.PI / 2) * ((row + 1) / latitudeCount);
+      for (let column = 0; column < longitudeCount; column += 1) {
+        const left = (Math.PI * 2 * column) / longitudeCount;
+        const right = (Math.PI * 2 * (column + 1)) / longitudeCount;
+        const corners = [domePoint(top, left), domePoint(bottom, left), domePoint(top, right), domePoint(bottom, right)];
+        const positions = new Float32Array([
+          ...corners[0].toArray(), ...corners[1].toArray(), ...corners[2].toArray(),
+          ...corners[2].toArray(), ...corners[1].toArray(), ...corners[3].toArray(),
+        ]);
+        const geometry = new THREE.BufferGeometry();
+        geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        geometry.computeVertexNormals();
+        domePanels.add(new THREE.Mesh(geometry, domeGlass));
+      }
+    }
+    scene.add(domePanels);
+
+    // Fine curved ribs and circular bands make the glass structure legible from below.
+    const ribCount = 24;
+    for (let rib = 0; rib < ribCount; rib += 1) {
+      const longitude = (Math.PI * 2 * rib) / ribCount;
+      const points = Array.from({ length: 33 }, (_, index) => domePoint((Math.PI / 2) * (index / 32), longitude));
+      const curve = new THREE.CatmullRomCurve3(points);
+      const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 56, rib % 3 === 0 ? 0.034 : 0.02, 6, false), domeFrame);
+      mesh.castShadow = true;
+      scene.add(mesh);
+    }
+    for (let band = 1; band <= 5; band += 1) {
+      const latitude = (Math.PI / 2) * (band / 6);
+      const points = Array.from({ length: 97 }, (_, index) => domePoint(latitude, (Math.PI * 2 * index) / 96));
+      const curve = new THREE.CatmullRomCurve3(points);
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 160, 0.024, 6, true), domeFrame));
+    }
+    const oculus = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 8, 48), domeFrame);
+    oculus.position.y = domeBase + domeRise;
+    oculus.rotation.x = Math.PI / 2;
+    scene.add(oculus);
+
     // Tall atelier window on the left wall.
     box(scene, [0.1, 3.25, 4.1], [-6.84, 2.5, -0.8], mats.glass, false);
     const frameMat = mats.white;
