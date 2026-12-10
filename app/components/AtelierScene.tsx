@@ -151,10 +151,76 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     parquetTexture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
     const parquetMat = new THREE.MeshStandardMaterial({ map: parquetTexture, roughness: 0.72, metalness: 0.01 });
 
+    // Hand-laid irregular stone courses, repeated at masonry scale on the two solid walls.
+    const stoneCanvas = document.createElement("canvas");
+    stoneCanvas.width = 1200;
+    stoneCanvas.height = 480;
+    const stoneContext = stoneCanvas.getContext("2d");
+    if (stoneContext) {
+      stoneContext.fillStyle = "#514e47";
+      stoneContext.fillRect(0, 0, stoneCanvas.width, stoneCanvas.height);
+      const stones = ["#77736a", "#8a8479", "#69665e", "#999184", "#726d64", "#817a6e", "#5f5c55"];
+      const noise = (seed: number) => {
+        const value = Math.sin(seed * 127.1 + 311.7) * 43758.5453;
+        return value - Math.floor(value);
+      };
+      for (let row = -1; row < 14; row += 1) {
+        const y = row * 40;
+        const offset = Math.abs(row % 2) * 60;
+        for (let column = -2; column < 12; column += 1) {
+          const seed = row * 31 + column * 7;
+          const x = column * 120 + offset;
+          const width = 103 + noise(seed) * 15;
+          const height = 33 + noise(seed + 3) * 6;
+          const top = y + 3 + noise(seed + 5) * 3;
+          stoneContext.beginPath();
+          stoneContext.moveTo(x + 3, top + noise(seed + 1) * 2);
+          stoneContext.lineTo(x + width * 0.28, top - 1 + noise(seed + 2) * 3);
+          stoneContext.lineTo(x + width * 0.56, top + noise(seed + 4) * 2);
+          stoneContext.lineTo(x + width - 2, top + 2 + noise(seed + 6) * 2);
+          stoneContext.lineTo(x + width - 1 + noise(seed + 8) * 2, top + height * 0.48);
+          stoneContext.lineTo(x + width - 4, top + height - 2);
+          stoneContext.lineTo(x + width * 0.62, top + height + noise(seed + 9) * 2);
+          stoneContext.lineTo(x + width * 0.3, top + height - 1);
+          stoneContext.lineTo(x + 2, top + height - 3);
+          stoneContext.closePath();
+          stoneContext.fillStyle = stones[Math.floor(noise(seed + 11) * stones.length)];
+          stoneContext.fill();
+          stoneContext.strokeStyle = "#48453f";
+          stoneContext.lineWidth = 3;
+          stoneContext.stroke();
+          stoneContext.save();
+          stoneContext.clip();
+          stoneContext.strokeStyle = "rgba(220, 211, 194, .13)";
+          stoneContext.lineWidth = 1.5;
+          for (let mark = 0; mark < 4; mark += 1) {
+            const markX = x + noise(seed + 20 + mark) * width;
+            const markY = top + noise(seed + 25 + mark) * height;
+            stoneContext.beginPath();
+            stoneContext.moveTo(markX, markY);
+            stoneContext.lineTo(markX + 8 + noise(seed + 30 + mark) * 12, markY - 1 + noise(seed + 35 + mark) * 3);
+            stoneContext.stroke();
+          }
+          stoneContext.restore();
+        }
+      }
+    }
+    const makeStoneMaterial = (repeatX: number) => {
+      const map = new THREE.CanvasTexture(stoneCanvas);
+      map.colorSpace = THREE.SRGBColorSpace;
+      map.wrapS = THREE.RepeatWrapping;
+      map.wrapT = THREE.RepeatWrapping;
+      map.repeat.set(repeatX, 1.2);
+      map.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+      return new THREE.MeshStandardMaterial({ map, bumpMap: map, bumpScale: 0.045, roughness: 0.96 });
+    };
+    const frontStone = makeStoneMaterial(2.42);
+    const rightStone = makeStoneMaterial(1.45);
+
     // The room stays closed on four sides; the rear wall has six tall French windows.
     box(scene, [17, 0.12, 10], [0, -0.07, 0], parquetMat, false);
-    box(scene, [17.16, 5.4, 0.18], [0, 2.65, 5.08], mats.white, false);
-    box(scene, [0.18, 5.4, 10.16], [8.58, 2.65, 0], mats.white, false);
+    box(scene, [17.16, 5.4, 0.18], [0, 2.65, 5.08], frontStone, false);
+    box(scene, [0.18, 5.4, 10.16], [8.58, 2.65, 0], rightStone, false);
     box(scene, [0.18, 5.4, 10.16], [-8.58, 2.65, 0], mats.white, false);
     const windowCenters = [-6.875, -4.125, -1.375, 1.375, 4.125, 6.875];
     const windowWidth = 2.1;
@@ -186,6 +252,13 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
         box(scene, [windowWidth + 0.08, y === windowBottom || y === windowTop ? 0.1 : 0.06, 0.1], [center, y, -4.87], frameMat, false);
       }
       box(scene, [windowWidth + 0.34, 0.14, 0.28], [center, windowBottom - 0.04, -4.84], trimMat);
+      for (const side of [-1, 1]) {
+        const casingX = center + side * (windowWidth / 2 + 0.1);
+        box(scene, [0.07, windowHeight + 0.24, 0.14], [casingX, (windowBottom + windowTop) / 2, -4.82], trimMat, false);
+        box(scene, [0.2, 0.12, 0.18], [casingX, windowTop + 0.08, -4.81], trimMat, false);
+        box(scene, [0.18, 0.12, 0.18], [casingX, windowBottom - 0.08, -4.81], trimMat, false);
+      }
+      box(scene, [windowWidth + 0.4, 0.1, 0.16], [center, windowTop + 0.12, -4.82], trimMat, false);
       // French wrought-iron balcony rail, visible just beyond the lower window sash.
       const balconyZ = -5.38;
       const railY = 1.17;
@@ -202,10 +275,16 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
         scene.add(scroll);
       }
     }
+    for (let index = 0; index < windowCenters.length - 1; index += 1) {
+      const pilasterX = (windowCenters[index] + windowCenters[index + 1]) / 2;
+      box(scene, [0.13, 3.92, 0.16], [pilasterX, 2.68, -4.81], trimMat, false);
+      box(scene, [0.25, 0.12, 0.2], [pilasterX, 4.7, -4.8], brass, false);
+      box(scene, [0.22, 0.12, 0.2], [pilasterX, 0.72, -4.8], brass, false);
+    }
 
     // Small plaster panels and layered cornices bring the classical Parisian room into focus.
-    for (const side of [-1, 1]) {
-      const wallX = side * 8.52;
+    for (const side of [-1]) {
+      const wallX = side * 8.46;
       box(scene, [0.12, 0.2, 10.16], [wallX, 0.14, 0], trimMat, false);
       box(scene, [0.12, 0.08, 10.16], [wallX, 1.02, 0], trimMat, false);
       box(scene, [0.12, 0.12, 10.16], [wallX, 5.02, 0], trimMat, false);
@@ -438,26 +517,27 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     const partitionHeight = 3.5;
     const partitionTop = partitionHeight + 0.08;
     const partitionY = partitionHeight / 2;
-    box(scene, [0.035, partitionHeight, 5], [2.5, partitionY, -2.5], partitionGlass, false);
-    box(scene, [3, partitionHeight, 0.035], [4, partitionY, 0], partitionGlass, false);
-    box(scene, [1.8, partitionHeight, 0.035], [7.6, partitionY, 0], partitionGlass, false);
-    for (const z of [-5, -4.2, -3.4, -2.6, -1.8, -1, -0.2]) {
-      rod(scene, new THREE.Vector3(2.5, 0.05, z), new THREE.Vector3(2.5, partitionTop, z), 0.026, iron, 8);
+    // The 30 m² glazed room now occupies the opposite front corner, against the two solid walls.
+    box(scene, [0.035, partitionHeight, 5], [2.58, partitionY, 2.58], partitionGlass, false);
+    box(scene, [3, partitionHeight, 0.035], [4.08, partitionY, 0.08], partitionGlass, false);
+    box(scene, [1.8, partitionHeight, 0.035], [7.68, partitionY, 0.08], partitionGlass, false);
+    for (const z of [0.08, 0.88, 1.68, 2.48, 3.28, 4.08, 4.88, 5.08]) {
+      rod(scene, new THREE.Vector3(2.58, 0.05, z), new THREE.Vector3(2.58, partitionTop, z), 0.026, iron, 8);
     }
     for (const y of [0.08, 1.78, partitionTop]) {
-      rod(scene, new THREE.Vector3(2.5, y, -5), new THREE.Vector3(2.5, y, 0), 0.032, iron, 8);
-      rod(scene, new THREE.Vector3(2.5, y, 0), new THREE.Vector3(5.5, y, 0), 0.032, iron, 8);
-      rod(scene, new THREE.Vector3(6.7, y, 0), new THREE.Vector3(8.5, y, 0), 0.032, iron, 8);
+      rod(scene, new THREE.Vector3(2.58, y, 0.08), new THREE.Vector3(2.58, y, 5.08), 0.032, iron, 8);
+      rod(scene, new THREE.Vector3(2.58, y, 0.08), new THREE.Vector3(5.58, y, 0.08), 0.032, iron, 8);
+      rod(scene, new THREE.Vector3(6.78, y, 0.08), new THREE.Vector3(8.58, y, 0.08), 0.032, iron, 8);
     }
-    for (const x of [2.5, 3.4, 4.3, 5.2, 5.5, 6.7, 7.6, 8.5]) {
-      rod(scene, new THREE.Vector3(x, 0.05, 0), new THREE.Vector3(x, partitionTop, 0), 0.026, iron, 8);
+    for (const x of [2.58, 3.4, 4.3, 5.2, 5.58, 6.78, 7.6, 8.58]) {
+      rod(scene, new THREE.Vector3(x, 0.05, 0.08), new THREE.Vector3(x, partitionTop, 0.08), 0.026, iron, 8);
     }
-    for (const x of [2.5, 8.5]) rod(scene, new THREE.Vector3(x, 0.05, 0), new THREE.Vector3(x, partitionTop, 0), 0.04, iron, 8);
-    rod(scene, new THREE.Vector3(2.5, 0.05, -5), new THREE.Vector3(2.5, 0.05, 0), 0.045, iron, 8);
-    rod(scene, new THREE.Vector3(2.5, partitionTop, -5), new THREE.Vector3(2.5, partitionTop, 0), 0.045, iron, 8);
-    for (const [x1, x2] of [[2.5, 5.5], [6.7, 8.5]]) {
-      rod(scene, new THREE.Vector3(x1, 0.05, 0), new THREE.Vector3(x2, 0.05, 0), 0.045, iron, 8);
-      rod(scene, new THREE.Vector3(x1, partitionTop, 0), new THREE.Vector3(x2, partitionTop, 0), 0.045, iron, 8);
+    for (const x of [2.58, 8.58]) rod(scene, new THREE.Vector3(x, 0.05, 0.08), new THREE.Vector3(x, partitionTop, 0.08), 0.04, iron, 8);
+    rod(scene, new THREE.Vector3(2.58, 0.05, 0.08), new THREE.Vector3(2.58, 0.05, 5.08), 0.045, iron, 8);
+    rod(scene, new THREE.Vector3(2.58, partitionTop, 0.08), new THREE.Vector3(2.58, partitionTop, 5.08), 0.045, iron, 8);
+    for (const [x1, x2] of [[2.58, 5.58], [6.78, 8.58]]) {
+      rod(scene, new THREE.Vector3(x1, 0.05, 0.08), new THREE.Vector3(x2, 0.05, 0.08), 0.045, iron, 8);
+      rod(scene, new THREE.Vector3(x1, partitionTop, 0.08), new THREE.Vector3(x2, partitionTop, 0.08), 0.045, iron, 8);
     }
 
     // A quiet atelier with empty walkways and several vintage sewing stations.
@@ -470,8 +550,8 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       { x: -6.45, z: 1.75, rotation: Math.PI / 2 },
       { x: -3.55, z: 1.75, rotation: Math.PI / 2 },
       { x: 0.55, z: 2.15, rotation: Math.PI / 2 },
-      { x: 4.12, z: -3.4, rotation: 0 },
-      { x: 6.72, z: -3.4, rotation: 0 },
+      { x: 4.12, z: 3.4, rotation: 0 },
+      { x: 6.72, z: 3.4, rotation: 0 },
     ];
     for (const station of stationPositions) {
       const workbench = new THREE.Group();
@@ -516,9 +596,9 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     const keys = new Set<string>();
     const obstacles: [number, number, number, number][] = [
       ...stationPositions.map(({ x, z, rotation }) => [x, z, rotation === 0 ? 1.08 : 0.64, rotation === 0 ? 0.62 : 1.08] as [number, number, number, number]),
-      [2.5, -2.5, 0.16, 2.56],
-      [4, 0, 1.54, 0.16],
-      [7.6, 0, 0.94, 0.16],
+      [2.58, 2.58, 0.16, 2.56],
+      [4.08, 0.08, 1.54, 0.16],
+      [7.68, 0.08, 0.94, 0.16],
     ];
     const handledKeys = new Set(["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"]);
     let yaw = 0;
@@ -659,6 +739,8 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       window.removeEventListener("pointerup", pointerUp);
       renderer.dispose();
       parquetTexture.dispose();
+      frontStone.map?.dispose();
+      rightStone.map?.dispose();
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh) {
           object.geometry.dispose();
