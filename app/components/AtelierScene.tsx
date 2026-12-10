@@ -385,7 +385,6 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     const brass = new THREE.MeshStandardMaterial({ color: 0x9a8058, roughness: 0.48, metalness: 0.54 });
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x181a19, roughness: 0.38, metalness: 0.24 });
     const windowGlass = new THREE.MeshPhysicalMaterial({ color: 0xb9d8ed, roughness: 0.08, metalness: 0.01, transmission: 0.82, thickness: 0.012, emissive: 0xa2c8e5, emissiveIntensity: 0.035, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
-    const heavyCurtainMat = new THREE.MeshPhysicalMaterial({ color: 0x70675e, map: textileTexture, bumpMap: textileTexture, bumpScale: 0.009, roughness: 0.96, sheen: 0.4, sheenRoughness: 0.88, sheenColor: 0xb6a895, side: THREE.DoubleSide });
     const sheerCurtainMat = new THREE.MeshPhysicalMaterial({ color: 0xf8f6f0, map: textileTexture, bumpMap: textileTexture, bumpScale: 0.002, roughness: 0.98, transmission: 0.32, thickness: 0.003, transparent: true, opacity: 0.58, depthWrite: false, side: THREE.DoubleSide });
     const makeCurtainGeometry = (
       topCenterX: number,
@@ -509,34 +508,19 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       box(scene, [17.16, 0.12, 0.08], [0, 5.05, z], trimMat, false);
     }
 
-    // Replace the previous curtain treatment with full-height sheers and two swept, floor-length drapes.
+    // Keep only the full-height sheer panels across each window.
     const curtainTop = windowTop + 0.04;
     for (let index = 0; index < windowCenters.length; index += 1) {
       const center = windowCenters[index];
       const left = center - windowWidth / 2;
       const right = center + windowWidth / 2;
       const sheerZ = -4.76;
-      const heavyZ = -4.57;
       rod(scene, new THREE.Vector3(left - 0.04, curtainTop + 0.015, sheerZ), new THREE.Vector3(right + 0.04, curtainTop + 0.015, sheerZ), 0.006, mats.metal, 8);
-      rod(scene, new THREE.Vector3(left - 0.08, curtainTop + 0.045, heavyZ), new THREE.Vector3(right + 0.08, curtainTop + 0.045, heavyZ), 0.011, frameMat, 8);
       for (const side of [-1, 1]) {
         const sheer = new THREE.Mesh(makeCurtainGeometry(center + side * 0.55, 1.12, curtainTop, 0.02, sheerZ, index * 0.81 + side * 0.9), sheerCurtainMat);
         sheer.castShadow = false;
         sheer.receiveShadow = true;
         scene.add(sheer);
-
-        const topCenter = center + side * 0.62;
-        const tieCenter = center + side * 0.91;
-        const drape = new THREE.Mesh(makeCurtainGeometry(topCenter, 1.12, curtainTop, 0.01, heavyZ, index * 0.93 + side * 1.2, {
-          y: 1.42,
-          centerX: tieCenter,
-          width: 0.16,
-          bottomCenterX: tieCenter,
-          bottomWidth: 0.58,
-        }), heavyCurtainMat);
-        drape.castShadow = true;
-        drape.receiveShadow = true;
-        scene.add(drape);
       }
     }
 
