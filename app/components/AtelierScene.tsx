@@ -343,9 +343,10 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     // The room stays closed on four sides; the rear wall has six tall French windows.
     // An arched opening is cut into the right stone wall for the recessed light.
     const recessedLightZ = -2.4;
-    const nicheBottom = 1.78;
-    const nicheShoulder = 2.65;
-    const nicheRadius = 0.58;
+    const nicheBottom = 0.95;
+    const nicheShoulder = 3.1;
+    const nicheRadius = 1.13;
+    const recessedLightY = 2.59;
     const traceArch = (path: THREE.Path | THREE.Shape, centerZ: number, bottom: number, shoulder: number, radius: number) => {
       path.moveTo(centerZ - radius, bottom);
       path.lineTo(centerZ - radius, shoulder);
@@ -615,7 +616,7 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
 
     // A colored oval LED sits inside the arched stone recess, set back into the wall.
     const nicheBackingShape = new THREE.Shape();
-    traceArch(nicheBackingShape, recessedLightZ, nicheBottom + 0.045, nicheShoulder, nicheRadius - 0.045);
+    traceArch(nicheBackingShape, recessedLightZ, nicheBottom + 0.06, nicheShoulder, nicheRadius - 0.06);
     const nicheBacking = new THREE.Mesh(
       new THREE.ShapeGeometry(nicheBackingShape, 32),
       new THREE.MeshStandardMaterial({ color: 0x33262b, roughness: 0.78, metalness: 0.04, side: THREE.DoubleSide }),
@@ -641,9 +642,9 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     haloTexture.colorSpace = THREE.SRGBColorSpace;
     const haloMaterial = new THREE.MeshBasicMaterial({ map: haloTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
     const haloMesh = new THREE.Mesh(new THREE.CircleGeometry(1, 64), haloMaterial);
-    haloMesh.position.set(8.555, 2.55, recessedLightZ);
+    haloMesh.position.set(8.555, recessedLightY, recessedLightZ);
     haloMesh.rotation.y = -Math.PI / 2;
-    haloMesh.scale.set(0.78, 0.98, 1);
+    haloMesh.scale.set(1.08, 1.58, 1);
     scene.add(haloMesh);
 
     const lightCanvas = document.createElement("canvas");
@@ -668,12 +669,12 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     lightTexture.colorSpace = THREE.SRGBColorSpace;
     const lensMaterial = new THREE.MeshBasicMaterial({ map: lightTexture, side: THREE.DoubleSide, toneMapped: false });
     const lensMesh = new THREE.Mesh(new THREE.CircleGeometry(1, 64), lensMaterial);
-    lensMesh.position.set(8.535, 2.55, recessedLightZ);
+    lensMesh.position.set(8.535, recessedLightY, recessedLightZ);
     lensMesh.rotation.y = -Math.PI / 2;
-    lensMesh.scale.set(0.32, 0.52, 1);
+    lensMesh.scale.set(0.94, 1.52, 1);
     scene.add(lensMesh);
-    const nicheGlow = new THREE.PointLight(0xff438e, 0.9, 3.2, 2);
-    nicheGlow.position.set(8.45, 2.55, recessedLightZ);
+    const nicheGlow = new THREE.PointLight(0xff438e, 1.35, 4.2, 2);
+    nicheGlow.position.set(8.45, recessedLightY, recessedLightZ);
     scene.add(nicheGlow);
 
     // Brass-and-glass wall lights add the warm notes from the reference atelier.
