@@ -27,8 +27,8 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     scene.background = new THREE.Color(0xf0efec);
     scene.fog = new THREE.Fog(0xf0efec, 13, 26);
 
-    const camera = new THREE.PerspectiveCamera(54, 1, 0.08, 60);
-    camera.position.set(0, 1.63, 1.7);
+    const camera = new THREE.PerspectiveCamera(66, 1, 0.08, 60);
+    camera.position.set(0, 1.63, 3.15);
     camera.rotation.order = "YXZ";
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
@@ -102,20 +102,176 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       return mesh;
     }
 
-    // The walls stop just inside the springline so the cupola can overlap them without seams.
-    box(scene, [17, 0.12, 10], [0, -0.07, 0], mats.chalk, false);
-    box(scene, [17.16, 5.4, 0.18], [0, 2.65, -5.08], mats.white, false);
+    // Warm oak chevron parquet, drawn as individual pointe-de-Hongrie boards.
+    const parquetCanvas = document.createElement("canvas");
+    parquetCanvas.width = 2048;
+    parquetCanvas.height = 1200;
+    const parquetContext = parquetCanvas.getContext("2d");
+    if (parquetContext) {
+      parquetContext.fillStyle = "#a97950";
+      parquetContext.fillRect(0, 0, parquetCanvas.width, parquetCanvas.height);
+      const boardLength = 78;
+      const boardWidth = 14;
+      const diagonal = boardLength / Math.sqrt(2);
+      const inset = boardWidth / Math.sqrt(2);
+      const woodTones = ["#ad8058", "#b3835a", "#a5754d", "#b78961", "#a97a52"];
+      const drawBoard = (points: [number, number][], tone: string, seed: number) => {
+        parquetContext!.beginPath();
+        parquetContext!.moveTo(points[0][0], points[0][1]);
+        for (const point of points.slice(1)) parquetContext!.lineTo(point[0], point[1]);
+        parquetContext!.closePath();
+        parquetContext!.fillStyle = tone;
+        parquetContext!.fill();
+        parquetContext!.strokeStyle = "rgba(88, 52, 29, .52)";
+        parquetContext!.lineWidth = 1.3;
+        parquetContext!.stroke();
+        parquetContext!.save();
+        parquetContext!.clip();
+        parquetContext!.strokeStyle = seed % 2 ? "rgba(242, 207, 165, .20)" : "rgba(90, 52, 29, .14)";
+        parquetContext!.lineWidth = 1;
+        for (let grain = 0; grain < 4; grain += 1) {
+          const shift = (grain + 1) * boardWidth / 5;
+          parquetContext!.beginPath();
+          parquetContext!.moveTo(points[0][0] + shift, points[0][1] + shift);
+          parquetContext!.lineTo(points[1][0] + shift, points[1][1] + shift);
+          parquetContext!.stroke();
+        }
+        parquetContext!.restore();
+      };
+      for (let y = -100, row = 0; y < parquetCanvas.height + 100; y += diagonal + inset, row += 1) {
+        for (let x = -100, column = 0; x < parquetCanvas.width + 100; x += diagonal * 2, column += 1) {
+          const tone = (row * 3 + column * 2) % woodTones.length;
+          drawBoard([[x, y], [x - diagonal, y + diagonal], [x - diagonal + inset, y + diagonal + inset], [x + inset, y + inset]], woodTones[tone], row + column);
+          drawBoard([[x, y], [x + diagonal, y + diagonal], [x + diagonal - inset, y + diagonal + inset], [x - inset, y + inset]], woodTones[(tone + 2) % woodTones.length], row + column + 1);
+        }
+      }
+    }
+    const parquetTexture = new THREE.CanvasTexture(parquetCanvas);
+    parquetTexture.colorSpace = THREE.SRGBColorSpace;
+    parquetTexture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+    const parquetMat = new THREE.MeshStandardMaterial({ map: parquetTexture, roughness: 0.72, metalness: 0.01 });
+
+    // The room stays closed on four sides; the rear wall has six tall French windows.
+    box(scene, [17, 0.12, 10], [0, -0.07, 0], parquetMat, false);
     box(scene, [17.16, 5.4, 0.18], [0, 2.65, 5.08], mats.white, false);
     box(scene, [0.18, 5.4, 10.16], [8.58, 2.65, 0], mats.white, false);
-    // Build the left wall around a real window opening to let the daylight read inside.
-    box(scene, [0.18, 5.4, 2.75], [-8.58, 2.65, -3.625], mats.white, false);
-    box(scene, [0.18, 5.4, 3.15], [-8.58, 2.65, 3.425], mats.white, false);
-    box(scene, [0.18, 0.925, 4.1], [-8.58, 0.4125, -0.2], mats.white, false);
-    box(scene, [0.18, 1.225, 4.1], [-8.58, 4.7375, -0.2], mats.white, false);
-    box(scene, [17.16, 0.2, 0.08], [0, 0.12, -4.93], mats.shade, false);
-    box(scene, [17.16, 0.2, 0.08], [0, 0.12, 4.93], mats.shade, false);
-    box(scene, [0.08, 0.2, 10.16], [8.43, 0.12, 0], mats.shade, false);
-    box(scene, [0.08, 0.2, 10.16], [-8.43, 0.12, 0], mats.shade, false);
+    box(scene, [0.18, 5.4, 10.16], [-8.58, 2.65, 0], mats.white, false);
+    const windowCenters = [-6.875, -4.125, -1.375, 1.375, 4.125, 6.875];
+    const windowWidth = 2.1;
+    const windowBottom = 0.6;
+    const windowTop = 4.78;
+    const windowHeight = windowTop - windowBottom;
+    let wallCursor = -8.58;
+    for (const center of windowCenters) {
+      const openingLeft = center - windowWidth / 2;
+      const pierWidth = openingLeft - wallCursor;
+      if (pierWidth > 0) box(scene, [pierWidth, 5.4, 0.18], [wallCursor + pierWidth / 2, 2.65, -5.08], mats.white, false);
+      wallCursor = center + windowWidth / 2;
+    }
+    const lastPier = 8.58 - wallCursor;
+    if (lastPier > 0) box(scene, [lastPier, 5.4, 0.18], [wallCursor + lastPier / 2, 2.65, -5.08], mats.white, false);
+    box(scene, [17.16, 0.6, 0.18], [0, 0.3, -5.08], mats.white, false);
+    box(scene, [17.16, 5.4 - windowTop, 0.18], [0, windowTop + (5.4 - windowTop) / 2, -5.08], mats.white, false);
+
+    const trimMat = material(0xe4d9c7, 0.66);
+    const brass = new THREE.MeshStandardMaterial({ color: 0x9a8058, roughness: 0.48, metalness: 0.54 });
+    const frameMat = new THREE.MeshStandardMaterial({ color: 0x181a19, roughness: 0.38, metalness: 0.24 });
+    const windowGlass = new THREE.MeshStandardMaterial({ color: 0xb9d8ed, roughness: 0.2, metalness: 0.03, emissive: 0xa2c8e5, emissiveIntensity: 0.12, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+    for (const center of windowCenters) {
+      box(scene, [windowWidth, windowHeight, 0.035], [center, (windowBottom + windowTop) / 2, -4.96], windowGlass, false);
+      for (const x of [center - windowWidth / 2, center, center + windowWidth / 2]) {
+        box(scene, [x === center ? 0.055 : 0.09, windowHeight + 0.08, 0.1], [x, (windowBottom + windowTop) / 2, -4.87], frameMat, false);
+      }
+      for (const y of [windowBottom, 1.88, 3.23, windowTop]) {
+        box(scene, [windowWidth + 0.08, y === windowBottom || y === windowTop ? 0.1 : 0.06, 0.1], [center, y, -4.87], frameMat, false);
+      }
+      box(scene, [windowWidth + 0.34, 0.14, 0.28], [center, windowBottom - 0.04, -4.84], trimMat);
+      // French wrought-iron balcony rail, visible just beyond the lower window sash.
+      const balconyZ = -5.38;
+      const railY = 1.17;
+      rod(scene, new THREE.Vector3(center - 1.03, 0.72, balconyZ), new THREE.Vector3(center + 1.03, 0.72, balconyZ), 0.027, frameMat, 8);
+      rod(scene, new THREE.Vector3(center - 1.03, railY, balconyZ), new THREE.Vector3(center + 1.03, railY, balconyZ), 0.035, frameMat, 8);
+      for (let bar = 0; bar <= 8; bar += 1) {
+        const x = center - 1.02 + bar * 0.255;
+        rod(scene, new THREE.Vector3(x, 0.73, balconyZ), new THREE.Vector3(x, railY, balconyZ), 0.018, frameMat, 8);
+      }
+      for (const side of [-1, 1]) {
+        const scroll = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.018, 6, 20, Math.PI), frameMat);
+        scroll.position.set(center + side * 0.52, 0.96, balconyZ);
+        scroll.rotation.z = side === -1 ? Math.PI : 0;
+        scene.add(scroll);
+      }
+    }
+
+    // Small plaster panels and layered cornices bring the classical Parisian room into focus.
+    for (const side of [-1, 1]) {
+      const wallX = side * 8.52;
+      box(scene, [0.12, 0.2, 10.16], [wallX, 0.14, 0], trimMat, false);
+      box(scene, [0.12, 0.08, 10.16], [wallX, 1.02, 0], trimMat, false);
+      box(scene, [0.12, 0.12, 10.16], [wallX, 5.02, 0], trimMat, false);
+      for (let panel = 0; panel < 6; panel += 1) {
+        const z = -4.15 + panel * 1.66;
+        const panelMat = panel % 2 ? mats.chalk : mats.white;
+        box(scene, [0.035, 2.68, 0.035], [wallX, 2.5, z - 0.68], trimMat, false);
+        box(scene, [0.035, 2.68, 0.035], [wallX, 2.5, z + 0.68], trimMat, false);
+        box(scene, [0.035, 0.035, 1.36], [wallX, 1.16, z], trimMat, false);
+        box(scene, [0.035, 0.035, 1.36], [wallX, 3.84, z], trimMat, false);
+        box(scene, [0.018, 2.52, 1.28], [wallX + side * 0.012, 2.5, z], panelMat, false);
+      }
+    }
+    for (const z of [-4.94, 4.94]) {
+      box(scene, [17.16, 0.2, 0.08], [0, 0.12, z], trimMat, false);
+      box(scene, [17.16, 0.12, 0.08], [0, 5.05, z], trimMat, false);
+    }
+
+    // Parisian limestone façades, slate mansard roofs and tall blue-grey windows beyond the glass.
+    const facadeMaterials = [material(0xd7c9b2, 0.92), material(0xe2d6c3, 0.9), material(0xcbbca8, 0.92), material(0xd9cbb8, 0.9)];
+    const facadeStone = material(0xe9dfd0, 0.84);
+    const facadeGlass = new THREE.MeshStandardMaterial({ color: 0x71899a, roughness: 0.2, metalness: 0.08 });
+    const slateRoof = material(0x545e60, 0.76);
+    const buildings = [
+      { x: -11, width: 8, height: 8.3 },
+      { x: -3, width: 8, height: 8.8 },
+      { x: 5, width: 8, height: 8.45 },
+      { x: 13, width: 8, height: 8.2 },
+    ];
+    for (let index = 0; index < buildings.length; index += 1) {
+      const building = buildings[index];
+      const faceZ = -10.8;
+      const left = building.x - building.width / 2;
+      box(scene, [building.width, building.height, 0.38], [building.x, building.height / 2 - 0.02, faceZ], facadeMaterials[index], false);
+      for (const y of [0.32, 1.23, 3.05, 4.88, 6.7]) {
+        box(scene, [building.width + 0.08, 0.11, 0.52], [building.x, y, faceZ + 0.22], facadeStone, false);
+      }
+      for (let floor = 0; floor < 4; floor += 1) {
+        const y = 1.75 + floor * 1.48;
+        for (const offset of [-2.7, -0.9, 0.9, 2.7]) {
+          box(scene, [0.73, 1.04, 0.045], [building.x + offset, y, faceZ + 0.225], facadeGlass, false);
+          for (const frameX of [building.x + offset - 0.4, building.x + offset + 0.4]) {
+            box(scene, [0.07, 1.12, 0.07], [frameX, y, faceZ + 0.26], facadeStone, false);
+          }
+          for (const frameY of [y - 0.56, y + 0.56]) {
+            box(scene, [0.86, 0.07, 0.07], [building.x + offset, frameY, faceZ + 0.26], facadeStone, false);
+          }
+          box(scene, [0.06, 1.02, 0.065], [building.x + offset, y, faceZ + 0.27], facadeStone, false);
+          box(scene, [0.92, 0.055, 0.24], [building.x + offset, y - 0.58, faceZ + 0.36], facadeStone, false);
+        }
+      }
+      box(scene, [building.width + 0.3, 0.22, 0.6], [building.x, building.height, faceZ + 0.02], facadeStone, false);
+      const roofShape = new THREE.Shape();
+      roofShape.moveTo(0, 0);
+      roofShape.lineTo(0.5, 0.68);
+      roofShape.lineTo(building.width * 0.28, 0.68);
+      roofShape.lineTo(building.width * 0.5, 1.45);
+      roofShape.lineTo(building.width * 0.72, 0.68);
+      roofShape.lineTo(building.width - 0.5, 0.68);
+      roofShape.lineTo(building.width, 0);
+      roofShape.closePath();
+      const roof = new THREE.Mesh(new THREE.ShapeGeometry(roofShape), slateRoof);
+      roof.position.set(left, building.height + 0.08, faceZ + 0.25);
+      roof.material.side = THREE.DoubleSide;
+      scene.add(roof);
+    }
 
     // A glazed elliptical cupola, with a quiet ironwork grid inspired by Parisian department-store domes.
     const domeBase = 5.32;
@@ -228,38 +384,52 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     oculus.rotation.x = Math.PI / 2;
     scene.add(oculus);
 
-    // Tall atelier window on the left wall.
-    box(scene, [0.1, 3.25, 4.1], [-8.42, 2.5, -0.2], mats.glass, false);
-    const frameMat = new THREE.MeshStandardMaterial({ color: 0x171715, roughness: 0.42, metalness: 0.12 });
-    for (const z of [-2.25, 1.85]) box(scene, [0.22, 3.55, 0.1], [-8.28, 2.5, z], frameMat);
-    for (const y of [0.74, 4.26]) box(scene, [0.22, 0.1, 4.3], [-8.28, y, -0.2], frameMat);
-    box(scene, [0.2, 3.45, 0.08], [-8.26, 2.5, -0.2], frameMat, false);
-    box(scene, [0.2, 0.08, 4.1], [-8.26, 2.5, -0.2], frameMat, false);
-    box(scene, [0.16, 0.08, 4.65], [-8.22, 0.68, -0.2], frameMat);
-
-    // Marylebone's elegant London terraces appear through the window, with a bright blue sky above.
-    const londonBrick = material(0xa56650, 0.9);
-    const londonStone = material(0xd0bea5, 0.88);
-    const londonSage = material(0x858d78, 0.9);
-    const londonWindow = new THREE.MeshStandardMaterial({ color: 0x263e50, roughness: 0.2, metalness: 0.08 });
-    const londonBuildings = [
-      { z: -3.2, width: 3.3, height: 6.7, material: londonBrick },
-      { z: -0.05, width: 3, height: 6.2, material: londonStone },
-      { z: 2.9, width: 3.3, height: 7, material: londonSage },
-    ];
-    for (const building of londonBuildings) {
-      const faceX = -11.65;
-      box(scene, [0.38, building.height, building.width], [faceX, building.height / 2 - 0.02, building.z], building.material, false);
-      for (const y of [1.55, 3.1, 4.65]) {
-        if (y + 0.42 > building.height) continue;
-        for (const offset of [-building.width * 0.26, building.width * 0.26]) {
-          box(scene, [0.045, 0.72, 0.48], [faceX + 0.22, y, building.z + offset], londonWindow, false);
-          box(scene, [0.07, 0.055, 0.56], [faceX + 0.2, y + 0.37, building.z + offset], londonStone, false);
-          box(scene, [0.07, 0.76, 0.045], [faceX + 0.2, y, building.z + offset - 0.26], londonStone, false);
-          box(scene, [0.07, 0.76, 0.045], [faceX + 0.2, y, building.z + offset + 0.26], londonStone, false);
-        }
+    // Two brass chandeliers hang below the cupola, with small warm glass globes.
+    const chandelierMetal = new THREE.MeshStandardMaterial({ color: 0x9a8058, roughness: 0.4, metalness: 0.66 });
+    const chandelierGlass = new THREE.MeshStandardMaterial({ color: 0xfff0d7, roughness: 0.26, emissive: 0xffdba8, emissiveIntensity: 0.35 });
+    const addChandelier = (x: number, z: number, scale: number) => {
+      const drop = new THREE.Group();
+      drop.position.set(x, 0, z);
+      drop.scale.setScalar(scale);
+      scene.add(drop);
+      rod(drop, new THREE.Vector3(0, 7.16, 0), new THREE.Vector3(0, 5.1, 0), 0.028, chandelierMetal);
+      cylinder(drop, 0.12, 0.17, 0.24, [0, 5.06, 0], chandelierMetal, 16);
+      for (let arm = 0; arm < 8; arm += 1) {
+        const angle = (Math.PI * 2 * arm) / 8;
+        const start = new THREE.Vector3(0, 4.98, 0);
+        const elbow = new THREE.Vector3(Math.cos(angle) * 0.42, 4.79, Math.sin(angle) * 0.42);
+        const tip = new THREE.Vector3(Math.cos(angle) * 0.82, 4.83, Math.sin(angle) * 0.82);
+        rod(drop, start, elbow, 0.025, chandelierMetal);
+        rod(drop, elbow, tip, 0.025, chandelierMetal);
+        cylinder(drop, 0.12, 0.16, 0.2, [tip.x, 4.72, tip.z], chandelierGlass, 16);
+        const cup = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.018, 6, 18), chandelierMetal);
+        cup.position.set(tip.x, 4.82, tip.z);
+        cup.rotation.x = Math.PI / 2;
+        drop.add(cup);
       }
-      box(scene, [0.05, 1.55, 0.72], [faceX + 0.23, 0.77, building.z], londonWindow, false);
+      sphere(drop, [0.18, 0.24, 0.18], [0, 4.7, 0], chandelierGlass);
+      const glow = new THREE.PointLight(0xffe6c6, 0.42, 8, 2);
+      glow.position.set(x, 4.65, z);
+      scene.add(glow);
+    };
+    addChandelier(-2.8, -1.35, 0.9);
+    addChandelier(2.9, 2.45, 0.9);
+
+    // Brass-and-glass wall lights add the warm notes from the reference atelier.
+    const sconceGlass = new THREE.MeshStandardMaterial({ color: 0xfff2dc, roughness: 0.3, emissive: 0xffd8a6, emissiveIntensity: 0.38, side: THREE.DoubleSide });
+    for (const side of [-1, 1]) {
+      for (const z of [-2.4, 1.65]) {
+        const x = side * 8.38;
+        rod(scene, new THREE.Vector3(x, 3.08, z), new THREE.Vector3(x - side * 0.25, 3.08, z), 0.026, brass);
+        rod(scene, new THREE.Vector3(x - side * 0.25, 3.08, z), new THREE.Vector3(x - side * 0.29, 3.34, z), 0.022, brass);
+        const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.21, 0.31, 16), sconceGlass);
+        shade.position.set(x - side * 0.29, 3.51, z);
+        shade.rotation.z = Math.PI / 2;
+        scene.add(shade);
+        const glow = new THREE.PointLight(0xffe4c4, 0.2, 4, 2);
+        glow.position.set(x - side * 0.45, 3.55, z);
+        scene.add(glow);
+      }
     }
 
     // A six-by-five-metre, 30 m² corner room enclosed by glazed forged-iron screens.
@@ -290,132 +460,62 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       rod(scene, new THREE.Vector3(x1, partitionTop, 0), new THREE.Vector3(x2, partitionTop, 0), 0.045, iron, 8);
     }
 
-    // Cutting table.
-    const table = new THREE.Group();
-    table.position.set(0, 0, 0.3);
-    scene.add(table);
-    box(table, [3.45, 0.16, 1.76], [0, 0.89, 0], mats.white);
-    for (const x of [-1.45, 1.45]) {
-      for (const z of [-0.67, 0.67]) box(table, [0.08, 0.88, 0.08], [x, 0.43, z], mats.grey);
-      box(table, [0.1, 0.09, 1.5], [x, 0.13, 0], mats.grey);
-    }
-    box(table, [3.05, 0.08, 1.42], [0, 0.37, 0], mats.chalk);
-    // A folded piece of white toile fabric and its faint selvage lines.
-    box(table, [1.32, 0.025, 0.78], [-0.58, 0.99, -0.04], mats.shade);
-    box(table, [1.05, 0.032, 0.58], [-0.52, 1.015, 0.03], mats.white);
-    for (const x of [-1.05, 1.12]) box(table, [0.015, 0.006, 0.56], [x, 1.037, -0.04], mats.grey, false);
+    // A quiet atelier with empty walkways and several vintage sewing stations.
+    const tableWood = material(0x916341, 0.62);
+    const machineEnamel = new THREE.MeshStandardMaterial({ color: 0x202322, roughness: 0.3, metalness: 0.38 });
+    const ivoryCloth = material(0xece7dc, 0.95);
+    const stationPositions = [
+      { x: -6.05, z: -2.8, rotation: 0 },
+      { x: -3.28, z: -2.8, rotation: 0 },
+      { x: -6.45, z: 1.75, rotation: Math.PI / 2 },
+      { x: -3.55, z: 1.75, rotation: Math.PI / 2 },
+      { x: 0.55, z: 2.15, rotation: Math.PI / 2 },
+      { x: 4.12, z: -3.4, rotation: 0 },
+      { x: 6.72, z: -3.4, rotation: 0 },
+    ];
+    for (const station of stationPositions) {
+      const workbench = new THREE.Group();
+      workbench.position.set(station.x, 0, station.z);
+      workbench.rotation.y = station.rotation;
+      scene.add(workbench);
+      box(workbench, [1.72, 0.12, 0.9], [0, 0.94, 0], tableWood);
+      box(workbench, [1.56, 0.12, 0.78], [0, 0.8, 0], tableWood);
+      for (const x of [-0.73, 0.73]) {
+        for (const z of [-0.34, 0.34]) box(workbench, [0.055, 0.79, 0.055], [x, 0.41, z], frameMat);
+        rod(workbench, new THREE.Vector3(x, 0.16, -0.34), new THREE.Vector3(x, 0.16, 0.34), 0.025, frameMat, 8);
+      }
+      const treadle = box(workbench, [0.72, 0.035, 0.34], [0, 0.27, 0], frameMat);
+      treadle.rotation.x = -0.08;
 
-    // Compact sewing machine, kept in porcelain and warm grey.
-    const machine = new THREE.Group();
-    machine.position.set(0.82, 0.99, -0.2);
-    table.add(machine);
-    box(machine, [0.86, 0.1, 0.42], [0, 0.05, 0], mats.chalk);
-    box(machine, [0.65, 0.34, 0.2], [0.03, 0.26, -0.02], mats.white);
-    box(machine, [0.18, 0.45, 0.2], [-0.19, 0.39, -0.02], mats.white);
-    box(machine, [0.5, 0.13, 0.2], [-0.02, 0.57, -0.02], mats.white);
-    box(machine, [0.08, 0.045, 0.04], [-0.22, 0.18, 0.13], mats.metal);
-    rod(machine, new THREE.Vector3(-0.2, 0.56, 0.13), new THREE.Vector3(-0.2, 0.24, 0.13), 0.012, mats.metal, 8);
-    cylinder(machine, 0.07, 0.07, 0.09, [0.25, 0.69, -0.02], mats.grey, 16);
-    cylinder(machine, 0.025, 0.025, 0.065, [0.25, 0.78, -0.02], mats.metal, 16);
-    sphere(machine, [0.035, 0.035, 0.035], [0.19, 0.41, 0.105], mats.metal);
+      const sewingMachine = new THREE.Group();
+      sewingMachine.position.set(-0.18, 0, -0.02);
+      workbench.add(sewingMachine);
+      box(sewingMachine, [0.82, 0.08, 0.39], [0, 1.04, 0], machineEnamel);
+      box(sewingMachine, [0.68, 0.33, 0.23], [0.04, 1.25, -0.02], machineEnamel);
+      box(sewingMachine, [0.18, 0.45, 0.23], [-0.2, 1.34, -0.02], machineEnamel);
+      box(sewingMachine, [0.55, 0.12, 0.23], [-0.02, 1.53, -0.02], machineEnamel);
+      box(sewingMachine, [0.32, 0.035, 0.16], [-0.16, 1.455, 0.16], brass);
+      rod(sewingMachine, new THREE.Vector3(-0.2, 1.48, 0.17), new THREE.Vector3(-0.2, 1.16, 0.17), 0.011, mats.metal, 8);
+      cylinder(sewingMachine, 0.07, 0.07, 0.09, [0.26, 1.65, -0.02], brass, 16);
+      cylinder(sewingMachine, 0.024, 0.024, 0.07, [0.26, 1.73, -0.02], mats.metal, 16);
+      cylinder(sewingMachine, 0.09, 0.09, 0.04, [-0.46, 1.39, 0.07], brass, 16).rotation.x = Math.PI / 2;
+      sphere(sewingMachine, [0.025, 0.025, 0.025], [0.22, 1.35, 0.115], brass);
+      box(workbench, [0.34, 0.012, 0.45], [0.57, 1.01, 0.04], ivoryCloth, false);
 
-    // Dress form on a slim stand.
-    const mannequin = new THREE.Group();
-    mannequin.position.set(-3.35, 0, -0.6);
-    scene.add(mannequin);
-    cylinder(mannequin, 0.56, 0.56, 0.11, [0, 0.08, 0], mats.chalk, 32);
-    cylinder(mannequin, 0.045, 0.045, 1.18, [0, 0.72, 0], mats.metal, 16);
-    sphere(mannequin, [0.38, 0.63, 0.3], [0, 1.85, 0], mats.white);
-    sphere(mannequin, [0.31, 0.22, 0.27], [0, 2.43, 0], mats.white);
-    cylinder(mannequin, 0.1, 0.08, 0.2, [0, 2.79, 0], mats.grey, 16);
-    cylinder(mannequin, 0.04, 0.04, 0.08, [0, 2.92, 0], mats.metal, 12);
-    // Fitted toile seams.
-    rod(mannequin, new THREE.Vector3(-0.01, 2.55, 0.24), new THREE.Vector3(-0.02, 1.4, 0.27), 0.008, mats.grey, 6);
-    rod(mannequin, new THREE.Vector3(-0.24, 2.07, 0.16), new THREE.Vector3(0.24, 2.07, 0.16), 0.007, mats.grey, 6);
-
-    // Garment rail and three simple dress silhouettes.
-    const rail = new THREE.Group();
-    rail.position.set(6.62, 0, -3.72);
-    scene.add(rail);
-    for (const x of [-1.25, 1.25]) {
-      rod(rail, new THREE.Vector3(x, 0.08, 0), new THREE.Vector3(x, 2.67, 0), 0.032, mats.grey);
-      rod(rail, new THREE.Vector3(x - 0.32, 0.08, 0), new THREE.Vector3(x + 0.32, 0.08, 0), 0.025, mats.grey);
-    }
-    rod(rail, new THREE.Vector3(-1.25, 2.67, 0), new THREE.Vector3(1.25, 2.67, 0), 0.035, mats.metal);
-    const cloths = [mats.white, mats.chalk, mats.shade];
-    for (let index = 0; index < 3; index += 1) {
-      const x = -0.82 + index * 0.82;
-      rod(rail, new THREE.Vector3(x, 2.61, 0.02), new THREE.Vector3(x, 2.45, 0.02), 0.012, mats.metal, 8);
-      rod(rail, new THREE.Vector3(x - 0.16, 2.45, 0.02), new THREE.Vector3(x, 2.31, 0.02), 0.012, mats.metal, 8);
-      rod(rail, new THREE.Vector3(x, 2.31, 0.02), new THREE.Vector3(x + 0.16, 2.45, 0.02), 0.012, mats.metal, 8);
-      const garment = new THREE.Group();
-      garment.position.set(x, 0, 0.04 + index * 0.015);
-      rail.add(garment);
-      const shape = new THREE.Shape();
-      shape.moveTo(-0.18, 2.29);
-      shape.lineTo(-0.34, 1.94);
-      shape.lineTo(-0.27, 1.83);
-      shape.lineTo(-0.2, 1.9);
-      shape.lineTo(-0.31, 0.83);
-      shape.quadraticCurveTo(0, 0.72, 0.31, 0.83);
-      shape.lineTo(0.2, 1.9);
-      shape.lineTo(0.27, 1.83);
-      shape.lineTo(0.34, 1.94);
-      shape.lineTo(0.18, 2.29);
-      shape.lineTo(0.08, 2.2);
-      shape.lineTo(-0.08, 2.2);
-      shape.closePath();
-      const fabric = new THREE.Mesh(new THREE.ShapeGeometry(shape), cloths[index]);
-      fabric.castShadow = true;
-      fabric.receiveShadow = true;
-      garment.add(fabric);
-      box(garment, [0.013, 1.12, 0.018], [-0.06, 1.43, 0.012], mats.shade, false);
-    }
-
-    // Built-in shelf with rolls, folded linens, a ceramic jar and paper patterns.
-    const shelf = new THREE.Group();
-    shelf.position.set(7.7, 0, -1.7);
-    scene.add(shelf);
-    box(shelf, [0.65, 2.72, 2.8], [0, 1.39, 0], mats.chalk);
-    for (const y of [0.36, 1.22, 2.08]) box(shelf, [0.74, 0.08, 2.88], [-0.04, y, 0], mats.white);
-    for (const z of [-1.38, 1.38]) box(shelf, [0.72, 2.82, 0.08], [-0.04, 1.4, z], mats.white);
-    for (const y of [0.64, 1.5, 2.36]) {
-      const linen = box(shelf, [0.42, 0.2, 0.72], [-0.3, y, -0.68], mats.shade);
-      linen.rotation.x = -0.025;
-      box(shelf, [0.45, 0.15, 0.62], [-0.31, y + 0.18, -0.68], mats.white);
-      cylinder(shelf, 0.14, 0.14, 0.48, [-0.29, y + 0.17, 0.5], mats.grey, 20).rotation.x = Math.PI / 2;
-      cylinder(shelf, 0.035, 0.035, 0.49, [-0.29, y + 0.17, 0.5], mats.shade, 12).rotation.x = Math.PI / 2;
-    }
-    cylinder(shelf, 0.22, 0.22, 0.44, [-0.28, 2.7, 0.76], mats.white, 24);
-
-    // Small drafting stool.
-    const stool = new THREE.Group();
-    stool.position.set(2.58, 0, 0.68);
-    scene.add(stool);
-    cylinder(stool, 0.48, 0.48, 0.16, [0, 0.72, 0], mats.chalk, 32);
-    cylinder(stool, 0.22, 0.28, 0.64, [0, 0.35, 0], mats.grey, 20);
-    cylinder(stool, 0.43, 0.43, 0.08, [0, 0.07, 0], mats.grey, 24);
-    for (let i = 0; i < 4; i += 1) {
-      const angle = (Math.PI * 2 * i) / 4;
-      rod(stool, new THREE.Vector3(0, 0.08, 0), new THREE.Vector3(Math.cos(angle) * 0.52, 0.045, Math.sin(angle) * 0.52), 0.022, mats.metal, 8);
-    }
-
-    // A wall-mounted pattern rail and quiet, architectural marks.
-    box(scene, [3.5, 0.06, 0.1], [1.32, 2.62, -4.92], mats.grey);
-    for (let i = 0; i < 5; i += 1) {
-      const x = -0.08 + i * 0.7;
-      const length = i % 2 === 0 ? 1.18 : 1.48;
-      const pattern = box(scene, [0.55, length, 0.045], [x, 1.98 + (1.48 - length) / 2, -4.84], i % 2 ? mats.chalk : mats.shade);
-      pattern.rotation.z = (i - 2) * 0.035;
+      const stool = new THREE.Group();
+      stool.position.set(0.05, 0, 0.88);
+      workbench.add(stool);
+      cylinder(stool, 0.28, 0.3, 0.12, [0, 0.67, 0], tableWood, 24);
+      cylinder(stool, 0.05, 0.05, 0.57, [0, 0.34, 0], frameMat, 12);
+      for (let leg = 0; leg < 4; leg += 1) {
+        const angle = Math.PI / 4 + (Math.PI / 2) * leg;
+        rod(stool, new THREE.Vector3(0, 0.12, 0), new THREE.Vector3(Math.cos(angle) * 0.34, 0.04, Math.sin(angle) * 0.34), 0.025, frameMat, 8);
+      }
     }
 
     const keys = new Set<string>();
     const obstacles: [number, number, number, number][] = [
-      [0, 0.3, 1.77, 0.91],
-      [-3.35, -0.6, 0.48, 0.48],
-      [6.62, -3.72, 1.36, 0.22],
-      [7.7, -1.7, 0.54, 1.48],
-      [2.58, 0.68, 0.52, 0.52],
+      ...stationPositions.map(({ x, z, rotation }) => [x, z, rotation === 0 ? 1.08 : 0.64, rotation === 0 ? 0.62 : 1.08] as [number, number, number, number]),
       [2.5, -2.5, 0.16, 2.56],
       [4, 0, 1.54, 0.16],
       [7.6, 0, 0.94, 0.16],
@@ -423,8 +523,8 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     const handledKeys = new Set(["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"]);
     let yaw = 0;
     let yawTarget = 0;
-    let pitch = 0.48;
-    let pitchTarget = 0.48;
+    let pitch = 0.2;
+    let pitchTarget = 0.2;
     let dragging = false;
     let pointerX = 0;
     let pointerY = 0;
@@ -512,6 +612,8 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       if (scene.fog instanceof THREE.Fog) scene.fog.color.copy(skyColor);
       domeGlass.color.copy(domeTint);
       domeGlass.emissive.copy(domeTint);
+      windowGlass.color.copy(domeTint);
+      windowGlass.emissive.copy(domeTint);
       shellMaterial.color.copy(domeTint);
       shellMaterial.emissive.copy(domeTint);
 
@@ -556,6 +658,7 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       window.removeEventListener("pointermove", pointerMove);
       window.removeEventListener("pointerup", pointerUp);
       renderer.dispose();
+      parquetTexture.dispose();
       scene.traverse((object) => {
         if (object instanceof THREE.Mesh) {
           object.geometry.dispose();
