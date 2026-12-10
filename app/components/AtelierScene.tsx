@@ -341,28 +341,19 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     };
 
     // The room stays closed on four sides; the rear wall has six tall French windows.
-    // An arched opening is cut into the right stone wall for the recessed light.
+    // A clean oval opening is cut into the right stone wall for the recessed light.
     const recessedLightZ = -2.4;
-    const nicheBottom = 0.95;
-    const nicheShoulder = 3.1;
-    const nicheRadius = 1.13;
     const recessedLightY = 2.59;
-    const traceArch = (path: THREE.Path | THREE.Shape, centerZ: number, bottom: number, shoulder: number, radius: number) => {
-      path.moveTo(centerZ - radius, bottom);
-      path.lineTo(centerZ - radius, shoulder);
-      path.absarc(centerZ, shoulder, radius, Math.PI, 0, true);
-      path.lineTo(centerZ + radius, bottom);
-      path.closePath();
-    };
     const rightWallShape = new THREE.Shape();
     rightWallShape.moveTo(-5.08, 0);
     rightWallShape.lineTo(5.08, 0);
     rightWallShape.lineTo(5.08, 5.4);
     rightWallShape.lineTo(-5.08, 5.4);
     rightWallShape.closePath();
-    const nicheOpening = new THREE.Path();
-    traceArch(nicheOpening, recessedLightZ, nicheBottom, nicheShoulder, nicheRadius);
-    rightWallShape.holes.push(nicheOpening);
+    const lightOpening = new THREE.Path();
+    lightOpening.absellipse(recessedLightZ, recessedLightY, 0.96, 1.54, 0, Math.PI * 2, true);
+    lightOpening.closePath();
+    rightWallShape.holes.push(lightOpening);
     const rightWallGeometry = new THREE.ExtrudeGeometry(rightWallShape, { depth: 0.18, bevelEnabled: false, curveSegments: 32 });
     const rightWall = new THREE.Mesh(rightWallGeometry, rightStone);
     rightWall.position.set(8.67, 0, 0);
@@ -614,9 +605,10 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     oculus.rotation.x = Math.PI / 2;
     scene.add(oculus);
 
-    // A colored oval LED sits inside the arched stone recess, set back into the wall.
+    // The oval diffuser is recessed just behind the stone surface, with no decorative surround.
     const nicheBackingShape = new THREE.Shape();
-    traceArch(nicheBackingShape, recessedLightZ, nicheBottom + 0.06, nicheShoulder, nicheRadius - 0.06);
+    nicheBackingShape.absellipse(recessedLightZ, recessedLightY, 0.96, 1.54, 0, Math.PI * 2, false);
+    nicheBackingShape.closePath();
     const nicheBacking = new THREE.Mesh(
       new THREE.ShapeGeometry(nicheBackingShape, 32),
       new THREE.MeshStandardMaterial({ color: 0x33262b, roughness: 0.78, metalness: 0.04, side: THREE.DoubleSide }),
@@ -625,27 +617,6 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     nicheBacking.rotation.y = -Math.PI / 2;
     nicheBacking.receiveShadow = true;
     scene.add(nicheBacking);
-
-    const haloCanvas = document.createElement("canvas");
-    haloCanvas.width = 512;
-    haloCanvas.height = 512;
-    const haloContext = haloCanvas.getContext("2d");
-    if (haloContext) {
-      const halo = haloContext.createRadialGradient(256, 256, 26, 256, 256, 256);
-      halo.addColorStop(0, "rgba(255, 53, 147, .56)");
-      halo.addColorStop(0.58, "rgba(255, 54, 117, .25)");
-      halo.addColorStop(1, "rgba(255, 86, 99, 0)");
-      haloContext.fillStyle = halo;
-      haloContext.fillRect(0, 0, 512, 512);
-    }
-    const haloTexture = new THREE.CanvasTexture(haloCanvas);
-    haloTexture.colorSpace = THREE.SRGBColorSpace;
-    const haloMaterial = new THREE.MeshBasicMaterial({ map: haloTexture, transparent: true, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
-    const haloMesh = new THREE.Mesh(new THREE.CircleGeometry(1, 64), haloMaterial);
-    haloMesh.position.set(8.555, recessedLightY, recessedLightZ);
-    haloMesh.rotation.y = -Math.PI / 2;
-    haloMesh.scale.set(1.08, 1.58, 1);
-    scene.add(haloMesh);
 
     const lightCanvas = document.createElement("canvas");
     lightCanvas.width = 512;
@@ -659,11 +630,6 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       lens.addColorStop(1, "#ffb56f");
       lightContext.fillStyle = lens;
       lightContext.fillRect(0, 0, 512, 768);
-      lightContext.strokeStyle = "rgba(255,238,218,.32)";
-      lightContext.lineWidth = 9;
-      lightContext.beginPath();
-      lightContext.ellipse(256, 370, 235, 350, 0, 0, Math.PI * 2);
-      lightContext.stroke();
     }
     const lightTexture = new THREE.CanvasTexture(lightCanvas);
     lightTexture.colorSpace = THREE.SRGBColorSpace;
@@ -673,9 +639,6 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     lensMesh.rotation.y = -Math.PI / 2;
     lensMesh.scale.set(0.94, 1.52, 1);
     scene.add(lensMesh);
-    const nicheGlow = new THREE.PointLight(0xff438e, 1.35, 4.2, 2);
-    nicheGlow.position.set(8.45, recessedLightY, recessedLightZ);
-    scene.add(nicheGlow);
 
     // Brass-and-glass wall lights add the warm notes from the reference atelier.
     const sconceGlass = new THREE.MeshStandardMaterial({ color: 0xfff2dc, roughness: 0.3, emissive: 0xffd8a6, emissiveIntensity: 0.38, side: THREE.DoubleSide });
@@ -732,8 +695,6 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       { x: -3.28, z: -2.8, rotation: 0 },
       { x: -6.45, z: 1.75, rotation: Math.PI / 2 },
       { x: -3.55, z: 1.75, rotation: Math.PI / 2 },
-      { x: 4.12, z: 3.4, rotation: 0 },
-      { x: 6.72, z: 3.4, rotation: 0 },
     ];
     for (const station of stationPositions) {
       const workbench = new THREE.Group();
@@ -958,7 +919,6 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       worktopTexture.dispose();
       plasterTexture.dispose();
       textileTexture.dispose();
-      haloTexture.dispose();
       lightTexture.dispose();
       environmentTarget.dispose();
       frontStone.map?.dispose();
