@@ -2,6 +2,8 @@
 
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
 type Props = { onReady: () => void; onMove: (moving: boolean) => void; timeOfDay: number };
 
@@ -27,31 +29,40 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     scene.background = new THREE.Color(0xf0efec);
     scene.fog = new THREE.Fog(0xf0efec, 13, 26);
 
-    const camera = new THREE.PerspectiveCamera(66, 1, 0.08, 60);
+    // A narrower lens reduces the exaggerated perspective that made the room feel like a game.
+    const camera = new THREE.PerspectiveCamera(58, 1, 0.08, 60);
     camera.position.set(0, 1.63, 3.15);
     camera.rotation.order = "YXZ";
 
     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false, powerPreference: "high-performance" });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.7));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 0.88;
+    renderer.toneMappingExposure = 0.94;
     host.appendChild(renderer.domElement);
+
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const roomEnvironment = new RoomEnvironment();
+    const environmentTarget = pmremGenerator.fromScene(roomEnvironment, 0.04);
+    scene.environment = environmentTarget.texture;
+    scene.environmentIntensity = 0.32;
+    roomEnvironment.dispose();
+    pmremGenerator.dispose();
 
     const skyLight = new THREE.HemisphereLight(0xfffdf9, 0xd3d1ca, 1.15);
     scene.add(skyLight);
     const sun = new THREE.DirectionalLight(0xfffcf6, 1.55);
     sun.position.set(-4, 8, 4);
     sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.mapSize.set(2048, 2048);
     sun.shadow.camera.left = -9;
     sun.shadow.camera.right = 9;
     sun.shadow.camera.top = 9;
     sun.shadow.camera.bottom = -9;
     sun.shadow.bias = -0.00025;
-    sun.shadow.radius = 5;
+    sun.shadow.radius = 7;
     scene.add(sun);
 
     const fill = new THREE.DirectionalLight(0xffffff, 0.34);
@@ -72,6 +83,16 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), mat);
       mesh.position.set(...pos);
       mesh.castShadow = cast;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+    function roundedBox(parent: THREE.Object3D, size: [number, number, number], pos: [number, number, number], mat: THREE.Material, radius = 0.035) {
+      const maxRadius = Math.min(size[0], size[1], size[2]) * 0.45;
+      const geometry = new RoundedBoxGeometry(...size, 4, Math.min(radius, maxRadius));
+      const mesh = new THREE.Mesh(geometry, mat);
+      mesh.position.set(...pos);
+      mesh.castShadow = true;
       mesh.receiveShadow = true;
       parent.add(mesh);
       return mesh;
@@ -149,7 +170,7 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     const parquetTexture = new THREE.CanvasTexture(parquetCanvas);
     parquetTexture.colorSpace = THREE.SRGBColorSpace;
     parquetTexture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
-    const parquetMat = new THREE.MeshStandardMaterial({ map: parquetTexture, roughness: 0.72, metalness: 0.01 });
+    const parquetMat = new THREE.MeshPhysicalMaterial({ map: parquetTexture, bumpMap: parquetTexture, bumpScale: 0.008, roughness: 0.58, clearcoat: 0.06, clearcoatRoughness: 0.72 });
 
     // Hand-laid irregular stone courses, repeated at masonry scale on the two solid walls.
     const stoneCanvas = document.createElement("canvas");
@@ -217,11 +238,113 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     const frontStone = makeStoneMaterial(2.42);
     const rightStone = makeStoneMaterial(1.45);
 
+    const worktopCanvas = document.createElement("canvas");
+    worktopCanvas.width = 1024;
+    worktopCanvas.height = 512;
+    const worktopContext = worktopCanvas.getContext("2d");
+    if (worktopContext) {
+      worktopContext.fillStyle = "#8c613f";
+      worktopContext.fillRect(0, 0, worktopCanvas.width, worktopCanvas.height);
+      for (let grain = 0; grain < 230; grain += 1) {
+        const y = grain * 2.3;
+        const shade = grain % 3 === 0 ? "rgba(54, 29, 16, .11)" : "rgba(232, 190, 139, .08)";
+        worktopContext.beginPath();
+        worktopContext.moveTo(0, y);
+        worktopContext.bezierCurveTo(240, y + Math.sin(grain * 0.6) * 5, 720, y + Math.cos(grain * 0.38) * 6, 1024, y + Math.sin(grain * 0.2) * 4);
+        worktopContext.strokeStyle = shade;
+        worktopContext.lineWidth = grain % 11 === 0 ? 2 : 1;
+        worktopContext.stroke();
+      }
+      for (const [x, y] of [[188, 143], [744, 360], [488, 78]]) {
+        worktopContext.beginPath();
+        worktopContext.ellipse(x, y, 34, 7, 0.02, 0, Math.PI * 2);
+        worktopContext.strokeStyle = "rgba(61, 34, 20, .2)";
+        worktopContext.lineWidth = 2;
+        worktopContext.stroke();
+      }
+    }
+    const worktopTexture = new THREE.CanvasTexture(worktopCanvas);
+    worktopTexture.colorSpace = THREE.SRGBColorSpace;
+    worktopTexture.wrapS = THREE.RepeatWrapping;
+    worktopTexture.wrapT = THREE.RepeatWrapping;
+    worktopTexture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+    const tableWood = new THREE.MeshPhysicalMaterial({ map: worktopTexture, bumpMap: worktopTexture, bumpScale: 0.006, roughness: 0.56, clearcoat: 0.05, clearcoatRoughness: 0.68 });
+
+    const plasterCanvas = document.createElement("canvas");
+    plasterCanvas.width = 512;
+    plasterCanvas.height = 512;
+    const plasterContext = plasterCanvas.getContext("2d");
+    if (plasterContext) {
+      plasterContext.fillStyle = "#eeeae2";
+      plasterContext.fillRect(0, 0, 512, 512);
+      for (let patch = 0; patch < 2400; patch += 1) {
+        const x = (patch * 73) % 512;
+        const y = (patch * 193) % 512;
+        const radius = 1 + (patch % 5);
+        plasterContext.beginPath();
+        plasterContext.ellipse(x, y, radius * 2.4, radius, (patch % 9) * 0.2, 0, Math.PI * 2);
+        plasterContext.fillStyle = patch % 2 ? "rgba(255,255,255,.055)" : "rgba(139,126,108,.035)";
+        plasterContext.fill();
+      }
+    }
+    const plasterTexture = new THREE.CanvasTexture(plasterCanvas);
+    plasterTexture.colorSpace = THREE.SRGBColorSpace;
+    plasterTexture.wrapS = THREE.RepeatWrapping;
+    plasterTexture.wrapT = THREE.RepeatWrapping;
+    plasterTexture.repeat.set(2.4, 1.3);
+    const plasterMat = new THREE.MeshStandardMaterial({ map: plasterTexture, bumpMap: plasterTexture, bumpScale: 0.012, roughness: 0.91 });
+
+    const textileCanvas = document.createElement("canvas");
+    textileCanvas.width = 1024;
+    textileCanvas.height = 1024;
+    const textileContext = textileCanvas.getContext("2d");
+    if (textileContext) {
+      textileContext.fillStyle = "#e9e3d8";
+      textileContext.fillRect(0, 0, 1024, 1024);
+      for (let thread = 0; thread < 1024; thread += 1) {
+        const opacity = 0.018 + (thread % 4) * 0.006;
+        textileContext.strokeStyle = thread % 2 ? `rgba(255,255,255,${opacity})` : `rgba(112,98,79,${opacity})`;
+        textileContext.lineWidth = thread % 6 === 0 ? 1.4 : 0.7;
+        textileContext.beginPath();
+        textileContext.moveTo(thread, 0);
+        textileContext.lineTo(thread + Math.sin(thread * 0.14) * 1.2, 1024);
+        textileContext.stroke();
+        textileContext.beginPath();
+        textileContext.moveTo(0, thread);
+        textileContext.lineTo(1024, thread + Math.cos(thread * 0.17) * 1.2);
+        textileContext.stroke();
+      }
+    }
+    const textileTexture = new THREE.CanvasTexture(textileCanvas);
+    textileTexture.colorSpace = THREE.SRGBColorSpace;
+    textileTexture.wrapS = THREE.RepeatWrapping;
+    textileTexture.wrapT = THREE.RepeatWrapping;
+    textileTexture.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+    const textileMat = new THREE.MeshPhysicalMaterial({ map: textileTexture, bumpMap: textileTexture, bumpScale: 0.004, roughness: 0.94, sheen: 0.28, sheenRoughness: 0.86, sheenColor: 0xe7dfd1, side: THREE.DoubleSide });
+
+    const fabricPatch = (parent: THREE.Object3D, size: [number, number], position: [number, number, number], seed: number) => {
+      const geometry = new THREE.PlaneGeometry(size[0], size[1], 24, 24);
+      const vertices = geometry.attributes.position;
+      for (let index = 0; index < vertices.count; index += 1) {
+        const x = vertices.getX(index);
+        const y = vertices.getY(index);
+        vertices.setZ(index, 0.005 * Math.sin(x * 28 + seed) * Math.cos(y * 19 - seed) + 0.0025 * Math.sin(y * 41 + seed));
+      }
+      geometry.computeVertexNormals();
+      const fabric = new THREE.Mesh(geometry, textileMat);
+      fabric.rotation.x = -Math.PI / 2;
+      fabric.position.set(...position);
+      fabric.castShadow = true;
+      fabric.receiveShadow = true;
+      parent.add(fabric);
+      return fabric;
+    };
+
     // The room stays closed on four sides; the rear wall has six tall French windows.
     box(scene, [17, 0.12, 10], [0, -0.07, 0], parquetMat, false);
     box(scene, [17.16, 5.4, 0.18], [0, 2.65, 5.08], frontStone, false);
     box(scene, [0.18, 5.4, 10.16], [8.58, 2.65, 0], rightStone, false);
-    box(scene, [0.18, 5.4, 10.16], [-8.58, 2.65, 0], mats.white, false);
+    box(scene, [0.18, 5.4, 10.16], [-8.58, 2.65, 0], plasterMat, false);
     const windowCenters = [-6.875, -4.125, -1.375, 1.375, 4.125, 6.875];
     const windowWidth = 2.1;
     const windowBottom = 0.6;
@@ -231,18 +354,18 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     for (const center of windowCenters) {
       const openingLeft = center - windowWidth / 2;
       const pierWidth = openingLeft - wallCursor;
-      if (pierWidth > 0) box(scene, [pierWidth, 5.4, 0.18], [wallCursor + pierWidth / 2, 2.65, -5.08], mats.white, false);
+      if (pierWidth > 0) box(scene, [pierWidth, 5.4, 0.18], [wallCursor + pierWidth / 2, 2.65, -5.08], plasterMat, false);
       wallCursor = center + windowWidth / 2;
     }
     const lastPier = 8.58 - wallCursor;
-    if (lastPier > 0) box(scene, [lastPier, 5.4, 0.18], [wallCursor + lastPier / 2, 2.65, -5.08], mats.white, false);
-    box(scene, [17.16, 0.6, 0.18], [0, 0.3, -5.08], mats.white, false);
-    box(scene, [17.16, 5.4 - windowTop, 0.18], [0, windowTop + (5.4 - windowTop) / 2, -5.08], mats.white, false);
+    if (lastPier > 0) box(scene, [lastPier, 5.4, 0.18], [wallCursor + lastPier / 2, 2.65, -5.08], plasterMat, false);
+    box(scene, [17.16, 0.6, 0.18], [0, 0.3, -5.08], plasterMat, false);
+    box(scene, [17.16, 5.4 - windowTop, 0.18], [0, windowTop + (5.4 - windowTop) / 2, -5.08], plasterMat, false);
 
     const trimMat = material(0xe4d9c7, 0.66);
     const brass = new THREE.MeshStandardMaterial({ color: 0x9a8058, roughness: 0.48, metalness: 0.54 });
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x181a19, roughness: 0.38, metalness: 0.24 });
-    const windowGlass = new THREE.MeshStandardMaterial({ color: 0xb9d8ed, roughness: 0.2, metalness: 0.03, emissive: 0xa2c8e5, emissiveIntensity: 0.12, transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide });
+    const windowGlass = new THREE.MeshPhysicalMaterial({ color: 0xb9d8ed, roughness: 0.08, metalness: 0.01, transmission: 0.82, thickness: 0.012, emissive: 0xa2c8e5, emissiveIntensity: 0.035, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
     for (const center of windowCenters) {
       box(scene, [windowWidth, windowHeight, 0.035], [center, (windowBottom + windowTop) / 2, -4.96], windowGlass, false);
       for (const x of [center - windowWidth / 2, center, center + windowWidth / 2]) {
@@ -463,37 +586,6 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     oculus.rotation.x = Math.PI / 2;
     scene.add(oculus);
 
-    // Two brass chandeliers hang below the cupola, with small warm glass globes.
-    const chandelierMetal = new THREE.MeshStandardMaterial({ color: 0x9a8058, roughness: 0.4, metalness: 0.66 });
-    const chandelierGlass = new THREE.MeshStandardMaterial({ color: 0xfff0d7, roughness: 0.26, emissive: 0xffdba8, emissiveIntensity: 0.35 });
-    const addChandelier = (x: number, z: number, scale: number) => {
-      const drop = new THREE.Group();
-      drop.position.set(x, 0, z);
-      drop.scale.setScalar(scale);
-      scene.add(drop);
-      rod(drop, new THREE.Vector3(0, 7.16, 0), new THREE.Vector3(0, 5.1, 0), 0.028, chandelierMetal);
-      cylinder(drop, 0.12, 0.17, 0.24, [0, 5.06, 0], chandelierMetal, 16);
-      for (let arm = 0; arm < 8; arm += 1) {
-        const angle = (Math.PI * 2 * arm) / 8;
-        const start = new THREE.Vector3(0, 4.98, 0);
-        const elbow = new THREE.Vector3(Math.cos(angle) * 0.42, 4.79, Math.sin(angle) * 0.42);
-        const tip = new THREE.Vector3(Math.cos(angle) * 0.82, 4.83, Math.sin(angle) * 0.82);
-        rod(drop, start, elbow, 0.025, chandelierMetal);
-        rod(drop, elbow, tip, 0.025, chandelierMetal);
-        cylinder(drop, 0.12, 0.16, 0.2, [tip.x, 4.72, tip.z], chandelierGlass, 16);
-        const cup = new THREE.Mesh(new THREE.TorusGeometry(0.13, 0.018, 6, 18), chandelierMetal);
-        cup.position.set(tip.x, 4.82, tip.z);
-        cup.rotation.x = Math.PI / 2;
-        drop.add(cup);
-      }
-      sphere(drop, [0.18, 0.24, 0.18], [0, 4.7, 0], chandelierGlass);
-      const glow = new THREE.PointLight(0xffe6c6, 0.42, 8, 2);
-      glow.position.set(x, 4.65, z);
-      scene.add(glow);
-    };
-    addChandelier(-2.8, -1.35, 0.9);
-    addChandelier(2.9, 2.45, 0.9);
-
     // Brass-and-glass wall lights add the warm notes from the reference atelier.
     const sconceGlass = new THREE.MeshStandardMaterial({ color: 0xfff2dc, roughness: 0.3, emissive: 0xffd8a6, emissiveIntensity: 0.38, side: THREE.DoubleSide });
     for (const side of [-1, 1]) {
@@ -513,7 +605,7 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
 
     // A six-by-five-metre, 30 m² corner room enclosed by glazed forged-iron screens.
     const iron = new THREE.MeshStandardMaterial({ color: 0x242522, roughness: 0.34, metalness: 0.58 });
-    const partitionGlass = new THREE.MeshStandardMaterial({ color: 0xc3d6e0, roughness: 0.2, metalness: 0.04, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide });
+    const partitionGlass = new THREE.MeshPhysicalMaterial({ color: 0xd8e5eb, roughness: 0.08, metalness: 0.02, transmission: 0.76, thickness: 0.025, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide });
     const partitionHeight = 3.5;
     const partitionTop = partitionHeight + 0.08;
     const partitionY = partitionHeight / 2;
@@ -541,15 +633,12 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     }
 
     // A quiet atelier with empty walkways and several vintage sewing stations.
-    const tableWood = material(0x916341, 0.62);
-    const machineEnamel = new THREE.MeshStandardMaterial({ color: 0x202322, roughness: 0.3, metalness: 0.38 });
-    const ivoryCloth = material(0xece7dc, 0.95);
+    const machineEnamel = new THREE.MeshPhysicalMaterial({ color: 0x242522, roughness: 0.26, metalness: 0.48, clearcoat: 0.34, clearcoatRoughness: 0.28 });
     const stationPositions = [
       { x: -6.05, z: -2.8, rotation: 0 },
       { x: -3.28, z: -2.8, rotation: 0 },
       { x: -6.45, z: 1.75, rotation: Math.PI / 2 },
       { x: -3.55, z: 1.75, rotation: Math.PI / 2 },
-      { x: 0.55, z: 2.15, rotation: Math.PI / 2 },
       { x: 4.12, z: 3.4, rotation: 0 },
       { x: 6.72, z: 3.4, rotation: 0 },
     ];
@@ -558,29 +647,63 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       workbench.position.set(station.x, 0, station.z);
       workbench.rotation.y = station.rotation;
       scene.add(workbench);
-      box(workbench, [1.72, 0.12, 0.9], [0, 0.94, 0], tableWood);
-      box(workbench, [1.56, 0.12, 0.78], [0, 0.8, 0], tableWood);
+      roundedBox(workbench, [1.72, 0.12, 0.9], [0, 0.94, 0], tableWood, 0.045);
+      roundedBox(workbench, [1.56, 0.12, 0.78], [0, 0.8, 0], tableWood, 0.035);
       for (const x of [-0.73, 0.73]) {
-        for (const z of [-0.34, 0.34]) box(workbench, [0.055, 0.79, 0.055], [x, 0.41, z], frameMat);
+        for (const z of [-0.34, 0.34]) roundedBox(workbench, [0.055, 0.79, 0.055], [x, 0.41, z], frameMat, 0.022);
         rod(workbench, new THREE.Vector3(x, 0.16, -0.34), new THREE.Vector3(x, 0.16, 0.34), 0.025, frameMat, 8);
       }
-      const treadle = box(workbench, [0.72, 0.035, 0.34], [0, 0.27, 0], frameMat);
+      const treadle = roundedBox(workbench, [0.72, 0.035, 0.34], [0, 0.27, 0], frameMat, 0.016);
       treadle.rotation.x = -0.08;
 
       const sewingMachine = new THREE.Group();
       sewingMachine.position.set(-0.18, 0, -0.02);
       workbench.add(sewingMachine);
-      box(sewingMachine, [0.82, 0.08, 0.39], [0, 1.04, 0], machineEnamel);
-      box(sewingMachine, [0.68, 0.33, 0.23], [0.04, 1.25, -0.02], machineEnamel);
-      box(sewingMachine, [0.18, 0.45, 0.23], [-0.2, 1.34, -0.02], machineEnamel);
-      box(sewingMachine, [0.55, 0.12, 0.23], [-0.02, 1.53, -0.02], machineEnamel);
-      box(sewingMachine, [0.32, 0.035, 0.16], [-0.16, 1.455, 0.16], brass);
-      rod(sewingMachine, new THREE.Vector3(-0.2, 1.48, 0.17), new THREE.Vector3(-0.2, 1.16, 0.17), 0.011, mats.metal, 8);
-      cylinder(sewingMachine, 0.07, 0.07, 0.09, [0.26, 1.65, -0.02], brass, 16);
-      cylinder(sewingMachine, 0.024, 0.024, 0.07, [0.26, 1.73, -0.02], mats.metal, 16);
-      cylinder(sewingMachine, 0.09, 0.09, 0.04, [-0.46, 1.39, 0.07], brass, 16).rotation.x = Math.PI / 2;
+      roundedBox(sewingMachine, [0.84, 0.08, 0.4], [0, 1.04, 0], machineEnamel, 0.04);
+      const machineProfile = new THREE.Shape();
+      machineProfile.moveTo(-0.4, 0.02);
+      machineProfile.lineTo(-0.4, 0.43);
+      machineProfile.quadraticCurveTo(-0.4, 0.65, -0.2, 0.65);
+      machineProfile.lineTo(0.35, 0.65);
+      machineProfile.quadraticCurveTo(0.47, 0.65, 0.47, 0.53);
+      machineProfile.lineTo(0.47, 0.48);
+      machineProfile.lineTo(-0.08, 0.48);
+      machineProfile.lineTo(-0.08, 0.15);
+      machineProfile.lineTo(0.42, 0.15);
+      machineProfile.lineTo(0.42, 0.04);
+      machineProfile.quadraticCurveTo(0.42, 0, 0.34, 0);
+      machineProfile.closePath();
+      const machineBody = new THREE.Mesh(new THREE.ExtrudeGeometry(machineProfile, { depth: 0.2, steps: 1, bevelEnabled: true, bevelSegments: 3, bevelSize: 0.018, bevelThickness: 0.018 }), machineEnamel);
+      machineBody.geometry.translate(0, 1.04, -0.1);
+      machineBody.castShadow = true;
+      machineBody.receiveShadow = true;
+      sewingMachine.add(machineBody);
+      rod(sewingMachine, new THREE.Vector3(0.27, 1.56, 0.13), new THREE.Vector3(0.27, 1.12, 0.13), 0.011, mats.metal, 8);
+      roundedBox(sewingMachine, [0.18, 0.07, 0.04], [0.27, 1.14, 0.15], brass, 0.018);
+      cylinder(sewingMachine, 0.07, 0.07, 0.09, [0.26, 1.77, -0.02], brass, 24);
+      cylinder(sewingMachine, 0.024, 0.024, 0.07, [0.26, 1.85, -0.02], mats.metal, 20);
+      cylinder(sewingMachine, 0.09, 0.09, 0.04, [-0.46, 1.38, 0.07], brass, 24).rotation.x = Math.PI / 2;
       sphere(sewingMachine, [0.025, 0.025, 0.025], [0.22, 1.35, 0.115], brass);
-      box(workbench, [0.34, 0.012, 0.45], [0.57, 1.01, 0.04], ivoryCloth, false);
+      // Fine cloth samples, thread and shears give each machine a believable working context.
+      fabricPatch(workbench, [0.4, 0.34], [0.55, 1.014, 0.02], station.x * 7);
+      const threadColors = [0x9a6751, 0x87908a, 0xc3a77b, 0x6f777d, 0xa08887, 0xd0c7b5];
+      const thread = new THREE.MeshStandardMaterial({ color: threadColors[Math.abs(Math.round(station.x * 10)) % threadColors.length], roughness: 0.96 });
+      cylinder(workbench, 0.043, 0.036, 0.115, [0.66, 1.075, -0.3], thread, 18);
+      cylinder(workbench, 0.052, 0.052, 0.016, [0.66, 1.016, -0.3], brass, 18);
+      cylinder(workbench, 0.052, 0.052, 0.016, [0.66, 1.134, -0.3], brass, 18);
+      if (Math.round(station.x * 10) % 2 === 0) {
+        const shears = new THREE.Group();
+        shears.position.set(0.27, 1.018, -0.26);
+        workbench.add(shears);
+        for (const offset of [-0.052, 0.052]) {
+          const handle = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.009, 6, 18), mats.metal);
+          handle.position.set(-0.08, 0, offset);
+          handle.rotation.x = Math.PI / 2;
+          shears.add(handle);
+        }
+        rod(shears, new THREE.Vector3(-0.03, 0, -0.04), new THREE.Vector3(0.21, 0, 0.035), 0.008, mats.metal, 8);
+        rod(shears, new THREE.Vector3(-0.03, 0, 0.04), new THREE.Vector3(0.21, 0, -0.035), 0.008, mats.metal, 8);
+      }
 
       const stool = new THREE.Group();
       stool.position.set(0.05, 0, 0.88);
@@ -739,6 +862,10 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       window.removeEventListener("pointerup", pointerUp);
       renderer.dispose();
       parquetTexture.dispose();
+      worktopTexture.dispose();
+      plasterTexture.dispose();
+      textileTexture.dispose();
+      environmentTarget.dispose();
       frontStone.map?.dispose();
       rightStone.map?.dispose();
       scene.traverse((object) => {
