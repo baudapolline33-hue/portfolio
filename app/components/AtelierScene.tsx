@@ -385,29 +385,51 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
     const brass = new THREE.MeshStandardMaterial({ color: 0x9a8058, roughness: 0.48, metalness: 0.54 });
     const frameMat = new THREE.MeshStandardMaterial({ color: 0x181a19, roughness: 0.38, metalness: 0.24 });
     const windowGlass = new THREE.MeshPhysicalMaterial({ color: 0xb9d8ed, roughness: 0.08, metalness: 0.01, transmission: 0.82, thickness: 0.012, emissive: 0xa2c8e5, emissiveIntensity: 0.035, transparent: true, opacity: 0.12, depthWrite: false, side: THREE.DoubleSide });
-    const heavyCurtainMat = new THREE.MeshPhysicalMaterial({ color: 0xb4a38d, map: textileTexture, bumpMap: textileTexture, bumpScale: 0.009, roughness: 0.96, sheen: 0.42, sheenRoughness: 0.88, sheenColor: 0xd3c2a9, side: THREE.DoubleSide });
-    const sheerCurtainMat = new THREE.MeshPhysicalMaterial({ color: 0xf8f5ed, map: textileTexture, bumpMap: textileTexture, bumpScale: 0.002, roughness: 0.98, transmission: 0.54, thickness: 0.003, transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide });
-    const tiebackMat = new THREE.MeshPhysicalMaterial({ color: 0x9d8c75, map: textileTexture, roughness: 0.96, sheen: 0.32, side: THREE.DoubleSide });
-    const makeCurtainGeometry = (centerX: number, width: number, top: number, bottom: number, z: number, phase: number, tieY?: number) => {
-      const columns = 32;
-      const rows = 44;
+    const heavyCurtainMat = new THREE.MeshPhysicalMaterial({ color: 0x70675e, map: textileTexture, bumpMap: textileTexture, bumpScale: 0.009, roughness: 0.96, sheen: 0.4, sheenRoughness: 0.88, sheenColor: 0xb6a895, side: THREE.DoubleSide });
+    const sheerCurtainMat = new THREE.MeshPhysicalMaterial({ color: 0xf8f6f0, map: textileTexture, bumpMap: textileTexture, bumpScale: 0.002, roughness: 0.98, transmission: 0.32, thickness: 0.003, transparent: true, opacity: 0.58, depthWrite: false, side: THREE.DoubleSide });
+    const makeCurtainGeometry = (
+      topCenterX: number,
+      topWidth: number,
+      top: number,
+      bottom: number,
+      z: number,
+      phase: number,
+      pull?: { y: number; centerX: number; width: number; bottomCenterX: number; bottomWidth: number },
+    ) => {
+      const columns = 40;
+      const rows = 56;
       const positions = new Float32Array((columns + 1) * (rows + 1) * 3);
       const uvs = new Float32Array((columns + 1) * (rows + 1) * 2);
       const indices: number[] = [];
       for (let row = 0; row <= rows; row += 1) {
         const v = row / rows;
         const baseY = top - (top - bottom) * v;
-        const tieGather = tieY === undefined ? 0 : Math.exp(-Math.pow((baseY - tieY) / 0.18, 2));
-        const widthAtRow = width * (1 - 0.8 * tieGather);
-        const hemWave = Math.pow(v, 10) * Math.sin(phase + 4 * Math.PI * v) * 0.018;
+        const pinch = pull ? Math.exp(-Math.pow((baseY - pull.y) / 0.2, 2)) : 0;
+        let centerAtRow = topCenterX;
+        let widthAtRow = topWidth;
+        if (pull && baseY >= pull.y) {
+          const progress = THREE.MathUtils.clamp((top - baseY) / (top - pull.y), 0, 1);
+          const drift = progress * progress * (3 - 2 * progress);
+          const gather = THREE.MathUtils.clamp((progress - 0.64) / 0.36, 0, 1);
+          const gatherCurve = gather * gather * (3 - 2 * gather);
+          centerAtRow = THREE.MathUtils.lerp(topCenterX, pull.centerX, drift);
+          widthAtRow = THREE.MathUtils.lerp(topWidth, pull.width, gatherCurve);
+        } else if (pull) {
+          const progress = THREE.MathUtils.clamp((pull.y - baseY) / (pull.y - bottom), 0, 1);
+          const settle = THREE.MathUtils.clamp(progress / 0.18, 0, 1);
+          const settleCurve = settle * settle * (3 - 2 * settle);
+          centerAtRow = THREE.MathUtils.lerp(pull.centerX, pull.bottomCenterX, progress * progress * (3 - 2 * progress));
+          widthAtRow = THREE.MathUtils.lerp(pull.width, pull.bottomWidth, settleCurve);
+        }
+        const hemWave = Math.pow(v, 12) * Math.sin(phase + 4 * Math.PI * v) * 0.035;
         for (let column = 0; column <= columns; column += 1) {
           const u = column / columns;
           const index = row * (columns + 1) + column;
-          const pleat = Math.cos(u * Math.PI * 16 + phase) * (0.026 + 0.014 * tieGather)
-            + Math.cos(u * Math.PI * 30 + phase * 0.7) * 0.008;
-          const x = centerX + (u - 0.5) * widthAtRow + Math.sin(u * Math.PI * 8 + phase) * 0.012;
+          const pleat = Math.cos(u * Math.PI * 18 + phase) * (0.03 + 0.012 * pinch)
+            + Math.cos(u * Math.PI * 34 + phase * 0.7) * 0.009;
+          const x = centerAtRow + (u - 0.5) * widthAtRow + Math.sin(u * Math.PI * 8 + phase) * 0.018;
           const y = baseY + hemWave;
-          const foldZ = z + pleat + Math.sin(v * Math.PI * 2 + phase) * 0.004;
+          const foldZ = z + pleat + Math.sin(v * Math.PI * 2 + phase) * 0.007 + Math.pow(v, 6) * Math.sin(u * Math.PI * 10 + phase) * 0.018;
           positions[index * 3] = x;
           positions[index * 3 + 1] = y;
           positions[index * 3 + 2] = foldZ;
@@ -487,29 +509,34 @@ export function AtelierScene({ onReady, onMove, timeOfDay }: Props) {
       box(scene, [17.16, 0.12, 0.08], [0, 5.05, z], trimMat, false);
     }
 
-    // Two pairs on each window: short translucent sheers and full-length, tied linen drapes.
-    const sheerBottom = windowBottom + windowHeight / 2;
-    const curtainTop = windowTop + 0.12;
+    // Replace the previous curtain treatment with full-height sheers and two swept, floor-length drapes.
+    const curtainTop = windowTop + 0.04;
     for (let index = 0; index < windowCenters.length; index += 1) {
       const center = windowCenters[index];
       const left = center - windowWidth / 2;
       const right = center + windowWidth / 2;
-      const sheerZ = -4.75;
+      const sheerZ = -4.76;
       const heavyZ = -4.57;
-      rod(scene, new THREE.Vector3(left - 0.12, curtainTop + 0.1, sheerZ), new THREE.Vector3(right + 0.12, curtainTop + 0.1, sheerZ), 0.009, mats.metal, 8);
-      rod(scene, new THREE.Vector3(left - 0.18, curtainTop + 0.12, heavyZ), new THREE.Vector3(right + 0.18, curtainTop + 0.12, heavyZ), 0.014, frameMat, 8);
+      rod(scene, new THREE.Vector3(left - 0.04, curtainTop + 0.015, sheerZ), new THREE.Vector3(right + 0.04, curtainTop + 0.015, sheerZ), 0.006, mats.metal, 8);
+      rod(scene, new THREE.Vector3(left - 0.08, curtainTop + 0.045, heavyZ), new THREE.Vector3(right + 0.08, curtainTop + 0.045, heavyZ), 0.011, frameMat, 8);
       for (const side of [-1, 1]) {
-        const sheer = new THREE.Mesh(makeCurtainGeometry(center + side * 0.55, 1.1, curtainTop, sheerBottom, sheerZ, index * 0.81 + side * 0.9), sheerCurtainMat);
+        const sheer = new THREE.Mesh(makeCurtainGeometry(center + side * 0.55, 1.12, curtainTop, 0.02, sheerZ, index * 0.81 + side * 0.9), sheerCurtainMat);
         sheer.castShadow = false;
         sheer.receiveShadow = true;
         scene.add(sheer);
 
-        const panelCenter = center + side * 0.62;
-        const drape = new THREE.Mesh(makeCurtainGeometry(panelCenter, 0.98, curtainTop, 0.03, heavyZ, index * 0.93 + side * 1.2, 2.02), heavyCurtainMat);
+        const topCenter = center + side * 0.62;
+        const tieCenter = center + side * 0.91;
+        const drape = new THREE.Mesh(makeCurtainGeometry(topCenter, 1.12, curtainTop, 0.01, heavyZ, index * 0.93 + side * 1.2, {
+          y: 1.42,
+          centerX: tieCenter,
+          width: 0.16,
+          bottomCenterX: tieCenter,
+          bottomWidth: 0.58,
+        }), heavyCurtainMat);
         drape.castShadow = true;
         drape.receiveShadow = true;
         scene.add(drape);
-        roundedBox(scene, [0.25, 0.075, 0.045], [panelCenter, 2.02, heavyZ + 0.09], tiebackMat, 0.026);
       }
     }
 
