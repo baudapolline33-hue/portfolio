@@ -99,7 +99,7 @@ export function AtelierScene({ onReady, onMove }: Props) {
       return mesh;
     }
 
-    // The room is left open above the visitor so the walkable space reads clearly.
+    // The walls stop just inside the springline so the cupola can overlap them without seams.
     box(scene, [14, 0.12, 11], [0, -0.07, 0], mats.chalk, false);
     box(scene, [14, 5.4, 0.18], [0, 2.65, -5.52], mats.white, false);
     box(scene, [0.18, 5.4, 11], [7, 2.65, 0], mats.white, false);
@@ -109,10 +109,10 @@ export function AtelierScene({ onReady, onMove }: Props) {
     box(scene, [0.08, 0.2, 11], [-6.87, 0.12, 0], mats.shade, false);
 
     // A glazed elliptical cupola, with a quiet ironwork grid inspired by Parisian department-store domes.
-    const domeBase = 5.05;
+    const domeBase = 5.32;
     const domeRise = 3.05;
-    const domeX = 6.9;
-    const domeZ = 5.35;
+    const domeX = 7.08;
+    const domeZ = 5.62;
     const domeGlass = new THREE.MeshStandardMaterial({
       color: 0xe7eee9,
       roughness: 0.3,
@@ -125,11 +125,51 @@ export function AtelierScene({ onReady, onMove }: Props) {
       depthWrite: false,
     });
     const domeFrame = new THREE.MeshStandardMaterial({ color: 0xc3b9a7, roughness: 0.4, metalness: 0.38 });
-    const domePoint = (latitude: number, longitude: number) => new THREE.Vector3(
-      domeX * Math.sin(latitude) * Math.cos(longitude),
-      domeBase + domeRise * Math.cos(latitude),
-      domeZ * Math.sin(latitude) * Math.sin(longitude),
-    );
+    const domePoint = (latitude: number, longitude: number, offset = 0) => {
+      const cosine = Math.cos(longitude);
+      const sine = Math.sin(longitude);
+      const cornerFactor = 1 / Math.max(Math.abs(cosine), Math.abs(sine));
+      const radius = Math.sin(latitude) * cornerFactor;
+      return new THREE.Vector3(
+        (domeX + offset) * radius * cosine,
+        domeBase + domeRise * Math.cos(latitude) + offset * Math.sin(latitude),
+        (domeZ + offset) * radius * sine,
+      );
+    };
+
+    // One continuous inner shell seals the whole roof, including the rounded rectangular corners.
+    const shellLatitudes = 32;
+    const shellLongitudes = 128;
+    const shellPositions: number[] = [];
+    const shellIndices: number[] = [];
+    for (let row = 0; row <= shellLatitudes; row += 1) {
+      const latitude = (Math.PI / 2) * (row / shellLatitudes);
+      for (let column = 0; column <= shellLongitudes; column += 1) {
+        shellPositions.push(...domePoint(latitude, (Math.PI * 2 * column) / shellLongitudes).toArray());
+      }
+    }
+    for (let row = 0; row < shellLatitudes; row += 1) {
+      for (let column = 0; column < shellLongitudes; column += 1) {
+        const first = row * (shellLongitudes + 1) + column;
+        const nextRow = first + shellLongitudes + 1;
+        shellIndices.push(first, nextRow, first + 1, first + 1, nextRow, nextRow + 1);
+      }
+    }
+    const shellGeometry = new THREE.BufferGeometry();
+    shellGeometry.setAttribute("position", new THREE.Float32BufferAttribute(shellPositions, 3));
+    shellGeometry.setIndex(shellIndices);
+    shellGeometry.computeVertexNormals();
+    const shellMaterial = new THREE.MeshStandardMaterial({
+      color: 0xe7e9e5,
+      roughness: 0.56,
+      metalness: 0.02,
+      emissive: 0xe7e9e5,
+      emissiveIntensity: 0.32,
+      side: THREE.DoubleSide,
+    });
+    const shell = new THREE.Mesh(shellGeometry, shellMaterial);
+    shell.receiveShadow = true;
+    scene.add(shell);
     const domePanels = new THREE.Group();
     const longitudeCount = 32;
     const latitudeCount = 10;
@@ -139,7 +179,7 @@ export function AtelierScene({ onReady, onMove }: Props) {
       for (let column = 0; column < longitudeCount; column += 1) {
         const left = (Math.PI * 2 * column) / longitudeCount;
         const right = (Math.PI * 2 * (column + 1)) / longitudeCount;
-        const corners = [domePoint(top, left), domePoint(bottom, left), domePoint(top, right), domePoint(bottom, right)];
+        const corners = [domePoint(top, left, 0.014), domePoint(bottom, left, 0.014), domePoint(top, right, 0.014), domePoint(bottom, right, 0.014)];
         const positions = new Float32Array([
           ...corners[0].toArray(), ...corners[1].toArray(), ...corners[2].toArray(),
           ...corners[2].toArray(), ...corners[1].toArray(), ...corners[3].toArray(),
@@ -156,7 +196,7 @@ export function AtelierScene({ onReady, onMove }: Props) {
     const ribCount = 24;
     for (let rib = 0; rib < ribCount; rib += 1) {
       const longitude = (Math.PI * 2 * rib) / ribCount;
-      const points = Array.from({ length: 33 }, (_, index) => domePoint((Math.PI / 2) * (index / 32), longitude));
+      const points = Array.from({ length: 33 }, (_, index) => domePoint((Math.PI / 2) * (index / 32), longitude, 0.035));
       const curve = new THREE.CatmullRomCurve3(points);
       const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, 56, rib % 3 === 0 ? 0.034 : 0.02, 6, false), domeFrame);
       mesh.castShadow = true;
@@ -164,10 +204,13 @@ export function AtelierScene({ onReady, onMove }: Props) {
     }
     for (let band = 1; band <= 5; band += 1) {
       const latitude = (Math.PI / 2) * (band / 6);
-      const points = Array.from({ length: 97 }, (_, index) => domePoint(latitude, (Math.PI * 2 * index) / 96));
+      const points = Array.from({ length: 97 }, (_, index) => domePoint(latitude, (Math.PI * 2 * index) / 96, 0.035));
       const curve = new THREE.CatmullRomCurve3(points);
       scene.add(new THREE.Mesh(new THREE.TubeGeometry(curve, 160, 0.024, 6, true), domeFrame));
     }
+    const springlinePoints = Array.from({ length: 129 }, (_, index) => domePoint(Math.PI / 2, (Math.PI * 2 * index) / 128, 0.035));
+    const springline = new THREE.CatmullRomCurve3(springlinePoints);
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(springline, 192, 0.055, 8, true), domeFrame));
     const oculus = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.035, 8, 48), domeFrame);
     oculus.position.y = domeBase + domeRise;
     oculus.rotation.x = Math.PI / 2;
