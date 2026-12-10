@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { DotLottieReact } from "@lottiefiles/dotlottie-react";
-import { Expand, Scissors } from "lucide-react";
+import { Expand, Scissors, Sun } from "lucide-react";
 import { AtelierScene } from "@/app/components/AtelierScene";
 
 export default function Atelier() {
@@ -11,8 +11,8 @@ export default function Atelier() {
   const [moving, setMoving] = useState(false);
   const [timeOfDay, setTimeOfDay] = useState(13);
   const markReady = useCallback(() => setReady(true), []);
-  const timeLabel = `${String(Math.floor(timeOfDay)).padStart(2, "0")}:00`;
-  const daylightLabel = timeOfDay < 9 ? "LEVER DU SOLEIL" : timeOfDay >= 18 ? "COUCHER DU SOLEIL" : "GRAND SOLEIL";
+  const timeLabel = `${String(Math.floor(timeOfDay)).padStart(2, "0")}:${String(Math.round((timeOfDay % 1) * 60)).padStart(2, "0")}`;
+  const daylightLabel = timeOfDay < 9 ? "AUBE" : timeOfDay >= 18 ? "SOIRÉE" : timeOfDay < 16 ? "PLEIN JOUR" : "FIN DE JOURNÉE";
 
   return (
     <main className="atelier-shell min-h-screen">
@@ -59,18 +59,20 @@ export default function Atelier() {
         <div className="coordinates"><span className="coordinates-mark">+</span><span>PARIS&nbsp; · &nbsp;FRANCE</span></div>
         <section className="daylight-control" aria-label="Réglage de la lumière du jour">
           <div className="daylight-heading">
+            <span className="daylight-icon" aria-hidden="true"><Sun size={15} strokeWidth={1.6} /></span>
             <label htmlFor="daylight-time">LUMIÈRE DU JOUR</label>
-            <output htmlFor="daylight-time">{timeLabel}<span>{daylightLabel}</span></output>
+            <output htmlFor="daylight-time"><span>{daylightLabel}</span><strong>{timeLabel}</strong></output>
           </div>
           <input
             id="daylight-time"
             type="range"
             min="6"
             max="20"
-            step="1"
+            step="0.25"
             value={timeOfDay}
             onChange={(event) => setTimeOfDay(Number(event.target.value))}
             aria-label="Heure de la journée, de 6 heures à 20 heures"
+            aria-valuetext={`${timeLabel}, ${daylightLabel.toLowerCase()}`}
           />
           <div className="daylight-marks" aria-hidden="true"><span>06&nbsp; AUBE</span><span>13&nbsp; MIDI</span><span>20&nbsp; SOIR</span></div>
         </section>
